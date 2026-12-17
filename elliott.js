@@ -389,5 +389,23 @@
     return { day, week };
   }
 
-  g.EW = { version: 9, tfDirs, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  /* Verlauf nachrechnen: je vergangenem Tag nur mit den bis dahin bekannten Tageskerzen. Neueste zuerst. */
+  function backfill(candles, pct, days) {
+    const n = candles ? candles.length : 0, out = [];
+    if (!n) return out;
+    const lastP = candles[n - 1].c, DAY = 864e5;
+    for (let k = 0; k < Math.min(days || 60, n); k++) {
+      const c = candles.slice(0, n - k), x = c[c.length - 1];
+      const a = analyze(c, pct), s = scenarioState(a, c, pct, k ? x.t + DAY : undefined);
+      const t = tfDirs(s, bigPicture(c));
+      const st = !s ? 'none' : s.active === 'alt' ? 'alt' : s.main.dir === 1 ? 'long' : 'short';
+      out.push({ t: x.t, p: x.c, today: k === 0, state: st, dayDir: t.day ? t.day.dir : null, altDir: s ? s.alt.dir : null,
+        week: t.week ? t.week.dir : null, text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative: ' + s.alt.text.slice(2) : s.main.text.slice(2)),
+        since: (lastP - x.c) / x.c, change: false });
+    }
+    for (let i = 0; i < out.length - 1; i++) out[i].change = out[i].state !== out[i + 1].state;
+    return out;
+  }
+
+  g.EW = { version: 10, backfill, tfDirs, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
