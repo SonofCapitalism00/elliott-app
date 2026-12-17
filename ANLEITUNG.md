@@ -37,7 +37,7 @@ Neue Dateiversion im Repository hochladen (gleicher Name ersetzt die alte) → *
 
 ## Die App lesen – von oben nach unten
 
-Oben stehen Coin und **Wellengröße** (= Mindestbewegung, 5–30 %): ab welcher Größe eine Kursbewegung als eigene Welle zählt. 15 % ist der Standard.
+Oben stehen **Coin** (Auswahlliste mit zehn gängigen Coins; unter „Andere …“ lässt sich jedes Binance-Kürzel eintippen, z. B. LTC) und **Wellengröße** (= Mindestbewegung, 5–30 %): ab welcher Größe eine Kursbewegung als eigene Welle zählt. 15 % ist der Standard.
 
 1. **Was ist jetzt?** (immer sichtbar): Kurs, Stand der Zählung in einem Satz, dann vier Zeilen:
    - **Szenario** HAUPTSZENARIO (orange) oder ALTERNATIVE (blau) = welches Szenario gerade gilt. Darunter: bei welchem Kurs es wechselt, mit Abstand.
@@ -45,8 +45,8 @@ Oben stehen Coin und **Wellengröße** (= Mindestbewegung, 5–30 %): ab welcher
    - **Wellengrößen** z. B. „6 von 8“ = so viele der acht Wellengrößen erwarten dieselbe Richtung wie das aktive Szenario (grün = weitgehend einig, gelb = geteilt, rot = mehrheitlich anderer Meinung). Keine Wahrscheinlichkeit.
    - **Woche** ▲ LONG / – OFFEN / ▼ SHORT = übergeordnete Richtung aus dem Großen Bild. Rechts: bei welchen Kursen sie wechselt, z. B. „▲ Long ab Tagesschluss über 87.396 · ▼ Short bei neuem Tief unter 40.833“.
    - „Wie lese ich das?“ öffnet die Erklärung.
-2. **Wie sieht das aus?** (immer sichtbar): ein Chart, umschaltbar zwischen **Tag** (aktuelle Welle, Kursmarken, Skizze beider Szenarien) und **Woche** (ganze Zählung, getöntes Band = übliche Endzone der großen Korrektur).
-3. **Worauf achten?** (eingeklappt): die entscheidenden Kursmarken, Etikett nach Wirkung („für Hauptszenario“, „Warnzeichen“, „für Alternative“, „Marke“). Darunter „Alle Marken zeigen“ mit den Fibonacci-Marken.
+2. **Wie sieht das aus?** (immer sichtbar): ein Chart, umschaltbar zwischen **Tag** (aktuelle Welle, Kursmarken, Skizze beider Szenarien und **Zielzonen**: getönte Bänder rechts von „heute“, orange = übliches Ziel der nächsten Welle laut Hauptszenario, blau = übliches Ziel, wenn die Alternative gilt; gestrichelt = unsicherste Zone; liegt eine Zone außerhalb des Bildes, zeigt ein Pfeil ↑/↓ die Kurse) und **Woche** (ganze Zählung, getöntes Band = übliche Endzone der großen Korrektur).
+3. **Worauf achten?** (eingeklappt): die entscheidenden Kursmarken, Etikett nach Wirkung („für Hauptszenario“, „Warnzeichen“, „für Alternative“, „Marke“). Die Zielzonen stehen dort ebenfalls, mit Regel und Abstand zum Kurs. Darunter „Alle Marken zeigen“ mit den Fibonacci-Marken.
 4. **Wie sicher ist das?** (eingeklappt): drei Prüfungen mit ✓ / ! / ✕ – Elliott-Regeln, Einigkeit der 8 Wellengrößen, ob der letzte Wendepunkt bestätigt ist. Darunter Szenarien im Detail, Vergleich aller Wellengrößen und die Regelprüfung im Einzelnen.
 5. **Was war bisher?** (eingeklappt): die letzten 60 Tage, Stand je nach Tagesschluss, nachgerechnet nur mit den damals abgeschlossenen Kerzen. Spalten Tag (L/S/Alt.), Woche (L/S/offen), Kurs seither. Grau = Wechsel.
 6. **Hintergrund** (eingeklappt): Großes Bild (größter Impuls der ganzen Historie, eigener Start) und Hinweise.

@@ -260,6 +260,53 @@
 
   /* Letzter Zählpunkt und Wellennamen je Phase. cur = Welle, die an diesem Punkt endet; nxt = Welle danach. */
   const keyOf = m => (m.w.C ? 'C' : m.w.B ? 'B' : m.w.A ? 'A' : 5);
+
+  /* Zielzonen je Szenario – nur aus üblichen Fibonacci-Verhältnissen der aktuellen Zählung.
+     Hauptszenario: die nächste Welle. Alternative: die Welle am letzten Zählpunkt läuft weiter
+     (Zone = die nächsten beiden Verhältnisse jenseits des bisherigen Extrems). */
+  function targetZones(a) {
+    const m = a && a.main;
+    if (!m) return null;
+    const d = m.dir, w = m.w, key = keyOf(m), P = x => pctTxt(x).replace(' %', '');
+    const Z = (p1, p2, label, extra) => {
+      const lo = Math.min(p1, p2), hi = Math.max(p1, p2);
+      return lo > 0 && hi > lo ? Object.assign({ lo, hi, label, dashed: false }, extra || {}) : null;
+    };
+    /* base + sign*r*unit für Verhältnisse r jenseits des aktuellen Anteils cur */
+    const ahead = (base, sign, unit, cur, levels, name, fmtR, suf, pre) => {
+      pre = pre || '';
+      const next = levels.filter(r => r > cur + 0.01);
+      if (!next.length || !(unit > 0)) return null;
+      const r1 = next.length >= 2 ? next[0] : cur, r2 = next.length >= 2 ? next[1] : next[0];
+      return Z(base + sign * r1 * unit, base + sign * r2 * unit, name + (next.length >= 2 ? ' ' + pre + fmtR(r1) + '–' + fmtR(r2) : ' bis ' + pre + fmtR(r2)) + suf, { r: [r1, r2] });
+    };
+    const X = r => String(r).replace('.', ','), R = Math.abs(w[5].p - w.s.p);
+    let main = null, alt = null;
+    if (key === 'C') {
+      const len = Math.abs(w.B.p - w.C.p);
+      main = Z(w.C.p + d * 0.382 * len, w.C.p + d * 0.618 * len, 'Erholung 38,2–61,8 % von C (' + fmt(w.B.p) + ' → ' + fmt(w.C.p) + ')');
+      const v = a.sub && a.sub.vTargets;
+      if (v && v.length === 2 && v.every(x => d * (x.p - w.C.p) < 0)) alt = Z(v[0].p, v[1].p, 'C läuft weiter: Teilschritt v = 0,382–0,618 × i', { floor: a.sub.floor || null });
+      else {
+        const lenA = Math.abs(w[5].p - w.A.p);
+        alt = ahead(w.B.p, -d, lenA, Math.abs(w.B.p - w.C.p) / lenA, [0.618, 1, 1.618], 'C läuft weiter:', X, ' × A', 'C = ');
+      }
+    } else if (key === 'B') {
+      const lenA = Math.abs(w[5].p - w.A.p);
+      main = Z(w.B.p - d * 0.618 * lenA, w.B.p - d * 1 * lenA, 'Welle C = 0,618–1,0 × A (ab B ' + fmt(w.B.p) + ')');
+      alt = ahead(w.A.p, d, lenA, Math.abs(w.B.p - w.A.p) / lenA, [0.5, 0.618, 0.786, 1], 'B läuft weiter: Rücklauf', P, ' % von A');
+    } else if (key === 'A') {
+      const lenA = Math.abs(w[5].p - w.A.p);
+      main = Z(w.A.p + d * 0.382 * lenA, w.A.p + d * 0.618 * lenA, 'Gegenbewegung B: 38,2–61,8 % von A zurück');
+      alt = ahead(w[5].p, -d, R, lenA / R, [0.382, 0.5, 0.618, 0.786, 1], 'A läuft weiter: Rücklauf', P, ' % des Impulses');
+      if (alt) alt.dashed = true;
+    } else {
+      main = Z(w[5].p - d * 0.382 * R, w[5].p - d * 0.618 * R, 'Korrektur: 38,2–61,8 % des Impulses');
+      const len1 = Math.abs(w[1].p - w.s.p);
+      alt = ahead(w[4].p, d, len1, Math.abs(w[5].p - w[4].p) / len1, [0.618, 1, 1.618], 'Welle 5 läuft weiter:', X, ' × Welle 1', '5 = ');
+    }
+    return { key: String(key), main, alt };
+  }
   const WAVE = {
     5: { cur: 'der Impuls', curN: 'Impuls', nxt: 'Korrektur' },
     A: { cur: 'Welle A', curN: 'Welle A', nxt: 'Gegenbewegung B' },
@@ -453,5 +500,5 @@
     return out;
   }
 
-  g.EW = { version: 13, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 14, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

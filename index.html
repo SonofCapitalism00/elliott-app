@@ -155,6 +155,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 .tr b{min-width:1em;text-align:center}
 .lk{background:none;border:0;height:auto;padding:0;color:var(--mut);text-decoration:underline;font-size:12px;font-weight:600;cursor:pointer}
 .sum .t small{display:block;font-size:13px}
+#symSel{width:auto;max-width:190px}@media(max-width:640px){#symSel{max-width:112px}}#symWrap[hidden]{display:none}
+.row.zone .lv{font-size:14px;line-height:1.25}
 @media(max-width:640px){.sum{grid-template-columns:auto minmax(0,1fr)}.sum .t{grid-column:2;margin-top:-2px}}
 .sum>.ls,.sum>.scb,.sum>.agb{justify-self:start}
 .agb{font-weight:700;font-size:12px;padding:1px 7px;border-radius:6px;border:2px solid currentColor;white-space:nowrap}.agb.ok{color:var(--ok)}.agb.mid{color:var(--warn)}.agb.low{color:var(--bad)}
@@ -166,8 +168,10 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 <header>
   <h1>Elliott-Wellen</h1>
   <form class="ctl" id="f">
-    <label>Coin<input id="sym" list="coins" value="BTC" autocomplete="off" spellcheck="false"></label>
-    <datalist id="coins"><option>BTC</option><option>ETH</option><option>SOL</option><option>XRP</option><option>ADA</option><option>DOGE</option><option>BNB</option><option>LINK</option><option>DOT</option><option>AVAX</option></datalist>
+    <label>Coin<select id="symSel">
+      <option value="BTC">BTC · Bitcoin</option><option value="ETH">ETH · Ethereum</option><option value="SOL">SOL · Solana</option><option value="XRP">XRP · XRP</option><option value="BNB">BNB · BNB</option><option value="ADA">ADA · Cardano</option><option value="DOGE">DOGE · Dogecoin</option><option value="LINK">LINK · Chainlink</option><option value="DOT">DOT · Polkadot</option><option value="AVAX">AVAX · Avalanche</option><option value="*">Andere …</option>
+    </select></label>
+    <label id="symWrap" hidden>Kürzel<input id="sym" value="BTC" autocomplete="off" spellcheck="false" placeholder="z. B. LTC"></label>
     <label>Wellengröße<select id="pct" aria-label="Mindestbewegung">
       <option value="5">5 %</option><option value="8">8 %</option><option value="10">10 %</option><option value="12">12 %</option><option value="15" selected>15 %</option><option value="20">20 %</option><option value="25">25 %</option><option value="30">30 %</option>
     </select></label>
@@ -202,6 +206,7 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <button type="button" class="q" data-h="hChart" aria-expanded="false" aria-label="Erklärung Chart">?</button></div>
 <div class="help" id="hChart" hidden><ul>
 <li><b>Tag</b>: Tagesschlusskurse der aktuellen Welle. Ziffern und Buchstaben = Wendepunkte der Zählung. Waagerechte Linien: links steht, was dort passiert, rechts der Kurs („Alternative aktiv unter X“, „Alternative unwahrscheinlich über Y“). Rechts von „heute“: mögliche Wege beider Szenarien – nur eine Skizze ohne Zeitmaßstab; <b style="color:var(--main)">orange</b> = Hauptszenario, <b style="color:var(--alt)">blau</b> = Alternative.</li>
+<li><b>Zielzonen</b> (rechts von „heute“, getönte Bänder): <b style="color:var(--main)">orange</b> = wohin die nächste Welle laut Hauptszenario üblicherweise läuft, <b style="color:var(--alt)">blau</b> = wohin die Alternative üblicherweise läuft. Abgeleitet nur aus üblichen Fibonacci-Verhältnissen der Zählung; gestrichelt = unsicherste Zone. Liegt eine Zone außerhalb des Bildes, steht am Rand ein Pfeil ↑/↓ mit den Kursen. Keine Prognose, kein Zeitpunkt.</li>
 <li><b>Woche</b>: Wochenschlusskurse mit der ganzen Zählung der gewählten Wellengröße (<span class="pctNow">15 %</span>): Start, 1–5, A-B-C. Das getönte Band ist die übliche Endzone (38,2–78,6 %) der großen Korrektur aus dem Großen Bild – daraus stammt die Wochen-Richtung.</li></ul></div>
 <div class="cw" id="cwD">
 <div class="zoom" id="zD" role="group" aria-label="Zeitraum Tageschart">
@@ -212,6 +217,7 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <span><i style="border-color:var(--price)"></i>Tagesschluss</span>
   <span><i style="border-top-style:dotted;border-color:var(--main)"></i>Hauptszenario</span>
   <span><i style="border-top-style:dashed;border-color:var(--alt)"></i>Alternative</span>
+  <span><i class="sw"></i>Zielzone</span>
 </div>
 <div class="chart"><canvas id="cD" role="img" aria-label="Tagesschlusskurse mit Unterwellen, wichtigen Kursen und zwei schematischen Szenarien"></canvas></div>
 </div>
@@ -231,6 +237,7 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 <div class="help" id="hSig" hidden><ul>
 <li>Die Marken der angezeigten Zählung, nach Kurs sortiert, mit dem aktuellen Kurs dazwischen.</li>
 <li>Das Etikett sagt, wofür die Marke spricht: <b style="color:var(--main)">für Hauptszenario</b> · <b style="color:var(--warn)">Warnzeichen</b> (spricht dagegen) · <b style="color:var(--alt)">für Alternative</b> · „Marke“ (bestätigter Wendepunkt ohne eigene Wirkung).</li>
+<li><b>Zielzonen</b>: übliche Zielbereiche der nächsten Welle (Hauptszenario) bzw. der weiterlaufenden Welle (Alternative), aus Fibonacci-Verhältnissen. Rechts der Abstand zur nächsten Grenze oder „im Bereich“.</li>
 <li><b>„Tagesschluss über/unter X“</b>: Es zählt nur der Schlusskurs. Bis dahin steht dort „aktuell erreicht – Tagesschluss steht aus“. <b>„Neues Tief/Hoch“</b> und <b>„Kurs über/unter X“</b>: Es genügt das Erreichen im Tagesverlauf.</li></ul></div>
 <div class="ladder" id="signals"></div>
 <details class="inner"><summary id="fibSum">Alle Marken zeigen</summary>
@@ -306,8 +313,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=13"></script>
-<script src="data.js?v=13"></script>
+<script src="elliott.js?v=14"></script>
+<script src="data.js?v=14"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -324,6 +331,13 @@ let curSym = clean(store.get('ew-sym', 'BTC')) || 'BTC';
 const REFRESH = 5 * 60 * 1000;
 
 $('sym').value = curSym;
+const syncSel = () => { const has = [...$('symSel').options].some(o => o.value === curSym); $('symSel').value = has ? curSym : '*'; $('symWrap').hidden = has; };
+syncSel();
+$('symSel').addEventListener('change', () => {
+  const v = $('symSel').value;
+  if (v === '*') { $('symWrap').hidden = false; $('sym').value = ''; $('sym').focus(); return; }
+  $('symWrap').hidden = true; $('sym').value = v; run(true);
+});
 $('pct').value = store.get('ew-pct', '15');
 let zoomD = store.get('ew-zd', 'auto'), zoomW = store.get('ew-zw', 'auto');
 if (!['30', '90', '180', '365', 'auto'].includes(zoomD)) zoomD = 'auto';
@@ -369,10 +383,11 @@ async function run(user) {
   try {
     const d = await DATA.load(sym);
     d.at = Date.now(); d.sym = sym;
-    curSym = sym; store.set('ew-sym', sym); $('sym').value = sym;
+    curSym = sym; store.set('ew-sym', sym); $('sym').value = sym; syncSel();
     lastData = d; $('err').hidden = true; $('err').removeAttribute('title');
     render(d);
   } catch (e) {
+    if (user && $('symWrap').hidden) syncSel();
     $('err').hidden = false;
     $('err').textContent = e.message + (lastData ? ' Angezeigt bleibt ' + lastData.sym + ' (Stand ' + new Date(lastData.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr).' : '');
     if (e.detail) $('err').title = e.detail; else $('err').removeAttribute('title');
@@ -531,6 +546,10 @@ function render(d) {
     return '';
   };
   const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s); return '<div class="row"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + stTxt(s) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
+  const tzz = EW.targetZones(a);
+  if (tzz) [['main', tzz.main], ['alt', tzz.alt]].forEach(([k, z]) => { if (!z) return;
+    const inside = last >= z.lo && last <= z.hi, edge = last < z.lo ? z.lo : z.hi;
+    rows.push({ p: (z.lo + z.hi) / 2, html: '<div class="row zone"><div class="lv">' + esc(fmt(z.lo)) + '<br>– ' + esc(fmt(z.hi)) + '</div><div class="tx"><span class="tag ' + (k === 'main' ? 't-main">Zielzone Hauptszenario' : 't-alt">Zielzone Alternative') + '</span>' + esc(z.label) + (z.floor ? ' · tiefstes Ziel laut Regel ' + esc(fmt(z.floor)) : '') + (z.dashed ? ' · unsicherste Zone (gestrichelt)' : '') + '</div><div class="ds">' + (inside ? 'im Bereich' : esc(pc((edge - last) / last))) + '</div></div>' }); });
   if (rows.length) rows.push({ p: last, html: '<div class="row now"><div class="lv">' + esc(fmt(last)) + '</div><div class="tx">aktueller Kurs</div><div class="ds">jetzt</div></div>' });
   rows.sort((x, y) => y.p - x.p);
   $('signals').innerHTML = rows.length ? rows.map(r => r.html).join('') : '<div class="row"><div class="tx">Keine Signale ableitbar.</div></div>';
@@ -644,7 +663,8 @@ function draw(d, a) {
   const startT = zoomD === 'auto' ? (m && m.w.B ? m.w.B.t - 30 * DAY : C[Math.max(0, C.length - 120)].t) : lastT - (+zoomD) * DAY;
   const D = C.filter(x => x.t >= startT);
   const lab = D.map(x => x.t);
-  const futureN = a.scenarios ? Math.min(45, Math.max(12, Math.round(D.length * 0.35))) : 0, nowI = D.length - 1;
+  const tz = EW.targetZones(a), zl = tz ? [['main', tz.main], ['alt', tz.alt]].filter(z => z[1]) : [];
+  const futureN = (a.scenarios || zl.length) ? Math.min(45, Math.max(12, Math.round(D.length * 0.35))) : 0, nowI = D.length - 1;
   for (let k = 1; k <= futureN; k++) lab.push(D[nowI].t + k * DAY);
   const close = lab.map((t, i) => i < D.length ? D[i].c : null);
   const path = pts => { const arr = lab.map(() => null); if (!pts) return arr; const n = pts.length - 1; pts.forEach((p, k) => { arr[nowI + Math.round(k * futureN / n)] = p.p; }); return arr; };
@@ -663,7 +683,8 @@ function draw(d, a) {
   const altOn = d.sc && d.sc.active === 'alt';
   if (a.invalid.main != null) levels.push([a.invalid.main, altOn ? (narrow ? 'neues ' + (mUp ? 'Tief' : 'Hoch') + ' · Alt. aktiv' : 'Neues ' + (mUp ? 'Tief ' : 'Hoch ') + fmt(a.invalid.main) + ' · Alternative aktiv') : (narrow ? 'Alt. aktiv ' + (mUp ? 'darunter' : 'darüber') : 'Alternative aktiv ' + (mUp ? 'unter ' : 'über ') + fmt(a.invalid.main)), cAlt]);
   if (a.scenarios) levels.push([a.scenarios.altTarget, narrow ? 'Ziel Alt.' : 'Ziel Alternative', cAlt]);
-  const ys = close.filter(v => v != null).concat(levels.map(l => l[0])).concat(a.scenarios ? a.scenarios.main.concat(a.scenarios.alt).map(p => p.p) : []);
+  const last0 = C[C.length - 1].c, inR = z => z.lo >= last0 * 0.6 && z.hi <= last0 * 1.6;
+  const ys = close.filter(v => v != null).concat(levels.map(l => l[0])).concat(zl.filter(z => inR(z[1])).flatMap(z => [z[1].lo, z[1].hi])).concat(a.scenarios ? a.scenarios.main.concat(a.scenarios.alt).map(p => p.p) : []);
   const ymin = Math.min(...ys), ymax = Math.max(...ys), pad = (ymax - ymin) * 0.1;
 
   const boxes = [];
@@ -703,7 +724,20 @@ function draw(d, a) {
     x.fillStyle = card; x.fillRect(px, ar.top, ar.right - px, ar.bottom - ar.top);
     x.strokeStyle = mut; x.lineWidth = 1; x.beginPath(); x.moveTo(px, ar.top); x.lineTo(px, ar.bottom); x.stroke();
     x.fillStyle = mut; x.font = '600 11px Manrope, sans-serif'; x.textAlign = 'left'; x.fillText('heute', px + 4, ar.bottom - 6);
-    x.textAlign = 'right'; x.fillText('Szenario (schematisch)', ar.right - 4, ar.top + 11); x.restore(); } };
+    x.textAlign = 'right'; x.fillText(a.scenarios ? 'Szenario (schematisch)' : 'Zielzonen', ar.right - 4, ar.top + 11); x.restore(); } };
+  const tzPlugin = { id: 'tz', beforeDatasetsDraw(c) {
+    if (!zl.length || !futureN) return; const x = c.ctx, sy = c.scales.y, sx = c.scales.x, ar = c.chartArea, px = sx.getPixelForValue(nowI) + 2; x.save();
+    x.font = '600 11px Manrope, sans-serif'; x.textAlign = 'left';
+    zl.forEach(([k, z]) => { const col = k === 'main' ? cMain : cAlt, nm = (k === 'main' ? (narrow ? 'Ziel Haupt ' : 'Zielzone Haupt ') : (narrow ? 'Ziel Alt. ' : 'Zielzone Alt. ')) + fmt(z.lo) + '–' + fmt(z.hi);
+      const yT = sy.getPixelForValue(z.hi), yB = sy.getPixelForValue(z.lo);
+      if (yB < ar.top || yT > ar.bottom) { const up = yB < ar.top; x.fillStyle = col; x.fillText((up ? '↑ ' : '↓ ') + nm, px + 4, up ? ar.top + 26 + (k === 'alt' ? 13 : 0) : ar.bottom - 20 - (k === 'alt' ? 13 : 0)); return; }
+      const y1 = Math.max(ar.top, yT), y2 = Math.min(ar.bottom, yB);
+      x.globalAlpha = 0.18; x.fillStyle = col; x.fillRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.globalAlpha = 1;
+      x.strokeStyle = col; x.lineWidth = 1; x.setLineDash(z.dashed ? [4, 3] : []); x.strokeRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.setLineDash([]);
+      x.fillStyle = col; const ty = Math.min(ar.bottom - (narrow ? 17 : 4), y1 + 12);
+      if (narrow) { x.font = '600 10px Manrope, sans-serif'; x.fillText(k === 'main' ? 'Ziel Haupt' : 'Ziel Alt.', px + 3, ty); x.fillText(fmt(z.lo) + '–' + fmt(z.hi), px + 3, ty + 12); x.font = '600 11px Manrope, sans-serif'; }
+      else x.fillText(nm, px + 4, ty); });
+    x.restore(); } };
   const xAxis = (labels, lim) => ({ grid: { display: false }, border: { color: line }, ticks: { color: mut, autoSkip: true, maxTicksLimit: narrow ? 4 : 7, maxRotation: 0, callback: v => (lim != null && v > lim) ? '' : dstr(labels[v]) } });
   const yAxis = (min, max) => ({ min, max, grid: { color: line }, border: { display: false }, ticks: { color: mut, includeBounds: false, maxTicksLimit: 7, callback: v => fmt(v) } });
   const base = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
@@ -713,7 +747,7 @@ function draw(d, a) {
     { label: 'Schluss', data: close, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 },
     { label: 'Hauptszenario', data: path(a.scenarios && a.scenarios.main), borderColor: cMain, borderDash: [2, 3], borderWidth: 2, pointRadius: 3, pointBackgroundColor: cMain, spanGaps: true, tension: 0 },
     { label: 'Alternative', data: path(a.scenarios && a.scenarios.alt), borderColor: cAlt, borderDash: [10, 5], borderWidth: 2, pointRadius: 3, pointBackgroundColor: cAlt, spanGaps: true, tension: 0 }
-  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(ymin - pad, ymax + pad) } }), plugins: [futPlugin, lvlPlugin, { id: 'reset', beforeDraw() { boxes.length = 0; } }, pivPlugin(pivs, lab, narrow)] }));
+  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(ymin - pad, ymax + pad) } }), plugins: [futPlugin, tzPlugin, lvlPlugin, { id: 'reset', beforeDraw() { boxes.length = 0; } }, pivPlugin(pivs, lab, narrow)] }));
 
   const wk = []; for (const x of C) { const k = Math.floor((x.t / DAY + 3) / 7); if (!wk.length || wk[wk.length - 1].k !== k) wk.push({ k, t: x.t, c: x.c }); else wk[wk.length - 1].c = x.c; }
   const ws = zoomW === 'all' ? C[0].t : zoomW === 'auto' ? (m ? m.w.s.t - 60 * DAY : C[0].t) : lastT - (+zoomW) * DAY;
@@ -732,7 +766,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 13;
+const APP_V = 14;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}
