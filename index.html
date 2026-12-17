@@ -155,6 +155,10 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 .tr b{min-width:1em;text-align:center}
 .lk{background:none;border:0;height:auto;padding:0;color:var(--mut);text-decoration:underline;font-size:12px;font-weight:600;cursor:pointer}
 .sum .t small{display:block;font-size:13px}
+@media(max-width:640px){.sum{grid-template-columns:auto minmax(0,1fr)}.sum .t{grid-column:2;margin-top:-2px}}
+.sum>.ls,.sum>.scb,.sum>.agb{justify-self:start}
+.agb{font-weight:700;font-size:12px;padding:1px 7px;border-radius:6px;border:2px solid currentColor;white-space:nowrap}.agb.ok{color:var(--ok)}.agb.mid{color:var(--warn)}.agb.low{color:var(--bad)}
+.scb{font-weight:700;font-size:12px;padding:1px 7px;border-radius:6px;border:2px solid currentColor;white-space:nowrap;letter-spacing:.02em}.scb.m{color:var(--main);background:var(--mainbg)}.scb.a{color:var(--alt);background:var(--altbg)}
 </style>
 </head>
 <body>
@@ -183,7 +187,9 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <div class="sum" id="sum" hidden></div>
   <div class="disc">Automatische Wellenzählung – mehrdeutig, keine Anlageberatung. <button type="button" class="lk q2" data-h="hSum" aria-expanded="false">Wie lese ich das?</button></div>
   <div class="help" id="hSum" hidden><ul>
+<li><b>Szenario</b>: welches Szenario gerade gilt – <b style="color:var(--main)">HAUPTSZENARIO</b> (die Welle am letzten Wendepunkt ist beendet) oder <b style="color:var(--alt)">ALTERNATIVE</b> (diese Welle läuft weiter). Rechts: bei welchem Kurs es wechselt.</li>
 <li><b>Tag</b>: Richtung des aktiven Szenarios der Tageszählung. ▲ LONG = steigende Kurse erwartet, ▼ SHORT = fallende. Blau = die Alternative ist aktiv.</li>
+<li><b>Wellengrößen</b>: Die App zählt mit allen acht Wellengrößen (5–30 %). „6 von 8“ = so viele erwarten dieselbe Richtung wie das aktive Szenario. Grün = weitgehend einig (mind. zwei Drittel), gelb = geteilt, rot = mehrheitlich anderer Meinung. Keine Wahrscheinlichkeit – Einzelheiten unter „Wie sicher ist das?“.</li>
 <li><b>Woche</b>: übergeordnete Richtung aus dem Großen Bild (größter Impuls der ganzen Kurshistorie). ▼ SHORT = große Korrektur läuft noch, – OFFEN = Ende möglich, aber nicht bewiesen, ▲ LONG = große Korrektur beendet.</li>
 <li>Rechts steht jeweils, <b>bei welchem Kurs</b> sich das ändert, mit Abstand zum aktuellen Kurs. „Tagesschluss“ = Schlusskurs der Tageskerze (<span id="closeAt">01:00 Uhr</span> deutscher Zeit); „neues Tief/Hoch“ und „Kurs über/unter“ = schon im Tagesverlauf.</li>
 <li>Tag und Woche dürfen sich unterscheiden: kurzfristig kann es steigen, während übergeordnet noch offen ist, ob die große Korrektur vorbei ist.</li>
@@ -300,8 +306,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=12"></script>
-<script src="data.js?v=12"></script>
+<script src="elliott.js?v=13"></script>
+<script src="data.js?v=13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -420,10 +426,16 @@ function renderSummary(sc, w, a, last) {
   if (sc) {
     const alt = sc.active === 'alt', s = alt ? sc.alt : sc.main;
     const sw = a.signals.find(x => x.kind === 'pro-alt');
-    let t = alt ? 'Hauptszenario ' + sc.main.cond : '';
-    if (!alt && sw) t = 'Alternative bei ' + sw.text.replace(/^Neues/, 'neuem') + dist(sw.p);
-    else if (!alt) t = 'Hauptszenario';
-    h += '<span class="k">Tag</span>' + lsHtml(s.dir, alt) + '<span class="t">' + esc(t) + '</span>';
+    const t = alt ? 'zurück zum Hauptszenario, wenn ' + sc.main.cond.replace(/^beginnt, wenn /, '')
+      : sw ? 'Wechsel zur Alternative bei ' + sw.text.replace(/^Neues/, 'neuem') + dist(sw.p) : '';
+    h += '<span class="k">Szenario</span><span class="scb ' + (alt ? 'a">ALTERNATIVE' : 'm">HAUPTSZENARIO') + '</span><span class="t">' + esc(t) + '</span>';
+    h += '<span class="k">Tag</span>' + lsHtml(s.dir, alt) + '<span class="t">' + esc(alt ? 'Richtung der Alternative' : 'Richtung des Hauptszenarios') + '</span>';
+    const o = lastData && lastData.ov;
+    if (o && o.near.up + o.near.down) {
+      const n = o.near.up + o.near.down, k = s.dir === 1 ? o.near.up : o.near.down, cls = k >= Math.ceil(n * 2 / 3) ? 'ok' : k * 2 >= n ? 'mid' : 'low';
+      const word = cls === 'ok' ? 'weitgehend einig' : cls === 'mid' ? 'geteilt' : 'mehrheitlich anderer Meinung';
+      h += '<span class="k">Wellen&shy;größen</span><span class="agb ' + cls + '">' + k + ' von ' + o.total + '</span><span class="t">' + esc('erwarten ' + (s.dir === 1 ? '▲ aufwärts' : '▼ abwärts') + ' wie ' + (alt ? 'die Alternative' : 'das Hauptszenario') + ' – ' + word) + '</span>';
+    }
   }
   if (w) {
     const tr = w.trig.map(x => '<small>' + arrOf(x.dir) + ' ' + esc(TO[x.to] + ' ' + x.how + ' ' + fmt(x.p) + dist(x.p)) + '</small>').join('');
@@ -441,8 +453,8 @@ function renderPreviews(d, a, sc, w, pct) {
   if (m) items.push(a.mainValid ? ['ok', 'Alle Elliott-Regeln erfüllt (' + a.validCount + ' von ' + a.counts.length + ' besten Zählungen)'] : ['bad', 'Keine Zählung erfüllt alle Regeln – nur eine Näherung']);
   let agree = null;
   if (o && sc) {
-    const n = o.near.up + o.near.down, k = sc.main.dir === 1 ? o.near.up : o.near.down; agree = k + ' von ' + o.total;
-    items.push([k >= Math.ceil(n * 2 / 3) ? 'ok' : k * 2 >= n ? 'warn' : 'bad', k + ' von ' + o.total + ' Wellengrößen erwarten dieselbe Richtung wie das Hauptszenario']);
+    const ad = sc.active === 'alt' ? sc.alt.dir : sc.main.dir, n = o.near.up + o.near.down, k = ad === 1 ? o.near.up : o.near.down; agree = k + ' von ' + o.total;
+    items.push([k >= Math.ceil(n * 2 / 3) ? 'ok' : k * 2 >= n ? 'warn' : 'bad', k + ' von ' + o.total + ' Wellengrößen erwarten dieselbe Richtung wie ' + (sc.active === 'alt' ? 'die Alternative' : 'das Hauptszenario')]);
   }
   let conf = null;
   if (m && sc) {
@@ -720,7 +732,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 12;
+const APP_V = 13;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}

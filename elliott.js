@@ -453,5 +453,5 @@
     return out;
   }
 
-  g.EW = { version: 12, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 13, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

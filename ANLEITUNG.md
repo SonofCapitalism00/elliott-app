@@ -39,8 +39,10 @@ Neue Dateiversion im Repository hochladen (gleicher Name ersetzt die alte) → *
 
 Oben stehen Coin und **Wellengröße** (= Mindestbewegung, 5–30 %): ab welcher Größe eine Kursbewegung als eigene Welle zählt. 15 % ist der Standard.
 
-1. **Was ist jetzt?** (immer sichtbar): Kurs, Stand der Zählung in einem Satz, dann zwei Zeilen:
-   - **Tag** ▲ LONG / ▼ SHORT = Richtung des aktiven Szenarios (blau, wenn die Alternative aktiv ist). Rechts: bei welchem Kurs die Alternative aktiv wird, mit Abstand.
+1. **Was ist jetzt?** (immer sichtbar): Kurs, Stand der Zählung in einem Satz, dann vier Zeilen:
+   - **Szenario** HAUPTSZENARIO (orange) oder ALTERNATIVE (blau) = welches Szenario gerade gilt. Darunter: bei welchem Kurs es wechselt, mit Abstand.
+   - **Tag** ▲ LONG / ▼ SHORT = Richtung des aktiven Szenarios (blau, wenn die Alternative aktiv ist).
+   - **Wellengrößen** z. B. „6 von 8“ = so viele der acht Wellengrößen erwarten dieselbe Richtung wie das aktive Szenario (grün = weitgehend einig, gelb = geteilt, rot = mehrheitlich anderer Meinung). Keine Wahrscheinlichkeit.
    - **Woche** ▲ LONG / – OFFEN / ▼ SHORT = übergeordnete Richtung aus dem Großen Bild. Rechts: bei welchen Kursen sie wechselt, z. B. „▲ Long ab Tagesschluss über 87.396 · ▼ Short bei neuem Tief unter 40.833“.
    - „Wie lese ich das?“ öffnet die Erklärung.
 2. **Wie sieht das aus?** (immer sichtbar): ein Chart, umschaltbar zwischen **Tag** (aktuelle Welle, Kursmarken, Skizze beider Szenarien) und **Woche** (ganze Zählung, getöntes Band = übliche Endzone der großen Korrektur).

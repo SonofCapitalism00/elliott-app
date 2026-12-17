@@ -109,5 +109,5 @@
     }
   }
 
-  g.DATA = { version: 12, load, _coinbase: coinbase, _binance: binance, _merge: merge, _readCache: readCache };
+  g.DATA = { version: 13, load, _coinbase: coinbase, _binance: binance, _merge: merge, _readCache: readCache };
 })(window);
