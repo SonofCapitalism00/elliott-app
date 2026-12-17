@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#9aa5b1);--line:light-dark(#e3e7eb,#262d35);--card:light-dark(#f5f7f9,#171d24);--hi:light-dark(#e0b100,#ffd84a);--now:light-dark(#fff4c2,#2f2a12);--ok:light-dark(#0b7a3b,#3ccf7a);--warn:light-dark(#9a6a00,#ffcf4a);--bad:light-dark(#b3261e,#ff6b61);--main:light-dark(#0b8a6b,#2fd3a8);--alt:light-dark(#d4541b,#ff8a4c);--price:light-dark(#1f5fbf,#5aa2ff)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#9aa5b1);--line:light-dark(#e3e7eb,#262d35);--card:light-dark(#f5f7f9,#171d24);--hi:light-dark(#e0b100,#ffd84a);--now:light-dark(#fff4c2,#2f2a12);--ok:light-dark(#0b7a3b,#3ccf7a);--warn:light-dark(#9a6a00,#ffcf4a);--bad:light-dark(#b3261e,#ff6b61);--main:light-dark(#6a3fd1,#b39dff);--alt:light-dark(#0a7ea4,#5cc8f0);--price:light-dark(#3a4550,#c9d1d9);--mainbg:light-dark(#efe9fd,#251d3d);--altbg:light-dark(#e2f3f9,#10303c)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
@@ -44,8 +44,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .row .ds{font-size:13px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .row.now{background:var(--now);border:1px solid var(--hi)}
 .row.now .tx{font-weight:600}
+.row.done{opacity:.7}
 .tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:1px 7px;margin-right:6px}
-.t-main{background:light-dark(#d9f4ec,#0f3a30);color:var(--main)}.t-alt{background:light-dark(#fde7dc,#3d2114);color:var(--alt)}.t-warn{background:light-dark(#fff3cc,#3a2f0c);color:var(--warn)}.t-sig{background:var(--line);color:var(--ink)}
+.t-main{background:var(--mainbg);color:var(--main)}.t-alt{background:var(--altbg);color:var(--alt)}
+.scn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sc{border-radius:12px;padding:10px 12px;border:1px dashed var(--line);background:var(--card);opacity:.8}
+.sc.on{opacity:1;border:2px solid var(--c);background:var(--b)}
+.sc.m{--c:var(--main);--b:var(--mainbg)}.sc.a{--c:var(--alt);--b:var(--altbg)}
+.sc .sh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c)}
+.sc .bd{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--line);color:var(--ink)}
+.sc.on .bd{background:var(--c);color:var(--bg)}
+.sc .stx{font-weight:700;font-size:15px;margin-top:4px;line-height:1.3}
+.sc .sc2{font-size:13px;color:var(--mut);margin-top:2px}
+@media(max-width:640px){.scn{grid-template-columns:1fr}}.t-warn{background:light-dark(#fff3cc,#3a2f0c);color:var(--warn)}.t-sig{background:var(--line);color:var(--ink)}
 .chart{position:relative;height:360px;margin-top:8px}
 .chart.sm{height:250px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:6px}
@@ -125,6 +136,10 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
   <div class="h" id="head">Die Analyse erscheint, sobald die Kurse geladen sind.</div>
   <div class="d" id="phase"></div>
 </section>
+<section class="scn" id="scn" aria-label="Szenarien" hidden>
+  <div class="sc m" id="scM"><div class="sh"><span>Hauptszenario</span><span class="bd"></span></div><div class="stx"></div><div class="sc2"></div></div>
+  <div class="sc a" id="scA"><div class="sh"><span>Alternative</span><span class="bd"></span></div><div class="stx"></div><div class="sc2"></div></div>
+</section>
 
 <section class="ov" id="ov" hidden>
   <div class="h2r"><h2>Gesamtbild aller Einstellungen</h2><button type="button" class="q" data-h="hOv" aria-expanded="false" aria-label="Erklärung Gesamtbild">?</button></div>
@@ -186,8 +201,8 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=6"></script>
-<script src="data.js?v=6"></script>
+<script src="elliott.js?v=7"></script>
+<script src="data.js?v=7"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -299,19 +314,30 @@ function render(d) {
   d.a = a;
   $('pair').textContent = d.pair + ' · ' + dstr(d.candles[d.candles.length - 1].t);
   $('last').textContent = fmt(last);
-  const [h, ph] = headline(a);
+  let [h, ph] = headline(a);
+  let sc = null; try { sc = EW.scenarioState(a, d.candles, pct); } catch (e) { console.error(e); }
+  $('scn').hidden = !sc;
+  if (sc) {
+    if (sc.active === 'alt') h = 'Alternative aktiv: ' + sc.alt.text.slice(2);
+    [['scM', sc.main, sc.active === 'main'], ['scA', sc.alt, sc.active === 'alt']].forEach(([id, s, on]) => {
+      const el = $(id); el.classList.toggle('on', on);
+      el.querySelector('.bd').textContent = on ? 'AKTIV' : s.badge;
+      el.querySelector('.stx').textContent = s.text;
+      el.querySelector('.sc2').textContent = (on && s.badge !== 'aktiv' ? s.badge.replace(/^aktiv( · | – )?/, '') + ' · ' : '') + s.cond;
+    });
+  }
   $('head').textContent = h; $('phase').textContent = ph;
   try { renderOverview(d, pct, last); } catch (e) { $('ov').hidden = true; console.error(e); }
   try { renderHistory(d, h, pct, last); } catch (e) { console.error(e); }
 
-  const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Haupt'] : /Warn/.test(e) ? ['t-warn', 'Warnung'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
+  const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Hauptszenario'] : /Warn/.test(e) ? ['t-warn', 'Warnzeichen'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
   const stTxt = s => {
     const st = EW.sigState(s, d.candles), isClose = /^Tagesschluss/.test(s.text);
     if (st.closed) return '<br><span class="st ok">' + (isClose ? 'Tagesschluss bestätigt' : 'erreicht') + ' (' + dstr(st.closedT) + ')</span>';
     if (st.now) return '<br><span class="st">' + (isClose && st.open ? 'aktuell erreicht – Tagesschluss steht aus' : 'aktuell erreicht') + '</span>';
     return '';
   };
-  const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s.effect); return '<div class="row"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + stTxt(s) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
+  const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s.effect), ss = EW.sigState(s, d.candles); return '<div class="row' + (ss.closed ? ' done' : '') + '"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + stTxt(s) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
   if (rows.length) rows.push({ p: last, html: '<div class="row now"><div class="lv">' + esc(fmt(last)) + '</div><div class="tx">aktueller Kurs</div><div class="ds">jetzt</div></div>' });
   rows.sort((x, y) => y.p - x.p);
   $('signals').innerHTML = rows.length ? rows.map(r => r.html).join('') : '<div class="row"><div class="tx">Keine Signale ableitbar.</div></div>';
@@ -475,7 +501,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 6;
+const APP_V = 7;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}

@@ -283,5 +283,54 @@
     return out.slice(-(max || 180));
   }
 
-  g.EW = { version: 6, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  /* Welches Szenario ist aktiv? Liefert Haupt- und Alternativszenario mit Richtung, Text, Bedingung und Status. */
+  function scenarioState(a, candles, pct, now) {
+    const m = a && a.main;
+    if (!m) return null;
+    const DAY = 864e5, d = m.dir, f = pct / 100, ar = x => (x === 1 ? '▲ ' : '▼ ');
+    const ab = d === 1 ? 'über' : 'unter', be = d === 1 ? 'unter' : 'über', ext = d === 1 ? 'Tief' : 'Hoch';
+    const n = candles.length, lastT = candles[n - 1].t;
+    const st = re => { const s = a.signals.find(x => re.test(x.effect)); return s ? sigState(s, candles, now) : null; };
+    const ds = t => { const x = new Date(t); return String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; };
+    const res = { active: 'main', main: { dir: d }, alt: { dir: -d } };
+    if (m.phase === 'C') {
+      const C = m.w.C, conf = C.prov ? (C.type === 'H' ? C.p * (1 - f) : C.p * (1 + f)) : null;
+      const fresh = C.prov && (lastT - C.t) <= 2 * DAY;
+      const sup = st(/stützt/), warn = st(/Warnzeichen/), unl = st(/unwahrscheinlich/);
+      res.main.text = ar(d) + (d === 1 ? 'Anstieg' : 'Rückgang') + ': Korrektur bei ' + fmt(C.p) + ' beendet';
+      res.main.cond = 'gilt, solange der Tagesschluss ' + ab + ' ' + fmt(C.p) + ' bleibt';
+      res.alt.text = ar(-d) + 'Welle C läuft weiter (neues ' + ext + ' ' + be + ' ' + fmt(C.p) + ')';
+      res.alt.cond = 'aktiv, sobald ein neues ' + ext + ' ' + be + ' dem bisherigen entsteht';
+      if (fresh) {
+        res.active = 'alt';
+        res.alt.badge = 'aktiv – neues ' + ext + ' am ' + ds(C.t);
+        res.main.badge = 'noch nicht begonnen';
+        res.main.cond = 'beginnt erst, wenn das ' + ext + ' von ' + fmt(C.p) + ' hält';
+      } else {
+        res.main.badge = sup && sup.closed ? 'aktiv · bestätigt'
+          : C.prov ? 'aktiv · Wende noch unbestätigt (bestätigt ' + (C.type === 'H' ? 'unter ' : 'über ') + fmt(conf) + ')'
+          : warn && (warn.now || warn.closed) ? 'aktiv · Warnzeichen' : 'aktiv';
+        res.alt.badge = unl && (unl.now || unl.closed) ? 'unwahrscheinlich' : warn && (warn.now || warn.closed) ? 'möglich · Warnzeichen' : 'möglich';
+      }
+    } else {
+      const w = m.w;
+      if (m.phase === 'impulse') {
+        res.main.text = ar(d) + 'Impuls ' + (d === 1 ? 'aufwärts' : 'abwärts') + ' läuft weiter';
+        res.main.cond = 'gilt, solange ' + ab + ' ' + fmt(w[4].p);
+        res.alt.text = ar(-d) + 'Impuls beendet, Korrektur beginnt';
+        res.alt.cond = 'wahrscheinlicher bei Tagesschluss ' + be + ' ' + fmt(w[4].p);
+      } else {
+        res.main.dir = -d; res.alt.dir = d;
+        res.main.text = ar(-d) + 'Korrektur läuft (Welle ' + m.phase + ')';
+        res.main.cond = 'gilt, solange ' + be + ' ' + fmt(w[5].p);
+        res.alt.text = ar(d) + 'Korrektur vorbei, Trend geht weiter';
+        res.alt.cond = 'bei neuem ' + (d === 1 ? 'Hoch über ' : 'Tief unter ') + fmt(w[5].p);
+      }
+      res.main.badge = 'aktiv'; res.alt.badge = 'möglich';
+    }
+    res.validCount = a.mainValid;
+    return res;
+  }
+
+  g.EW = { version: 7, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
