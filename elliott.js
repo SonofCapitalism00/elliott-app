@@ -393,12 +393,14 @@
     const d = b.dir, q = p => d * p, P5 = b.count.w[5], S = b.count.w.s, R = Math.abs(P5.p - S.p);
     const imp = fmt(S.p) + ' → ' + fmt(P5.p), f = b.pct / 100, r = b.retr;
     const zone = pctTxt(r) + (r < 0.382 ? ' – flacher als üblich' : r <= 0.786 ? ' – übliche Zone' : ' – tiefer als üblich');
-    const out = (dir, state, sub) => ({ dir, state, sub, imp });
-    if (r >= 1) return out(null, 'void', 'Große Zählung ' + imp + ' hinfällig (Kurs unter dem Start)');
+    const up = d === 1 ? 'über' : 'unter', dn = d === 1 ? 'unter' : 'über', lowN = d === 1 ? 'Tief' : 'Hoch';
+    const T = (to, how, p) => ({ to, dir: to === 'long' ? d : to === 'short' ? -d : null, how, p });
+    const out = (dir, state, sub, head, trig) => ({ dir, state, sub, imp, head: head || '', trig: trig || [] });
+    if (r >= 1) return out(null, 'void', 'Große Zählung ' + imp + ' hinfällig (Kurs unter dem Start)', 'Große Zählung hinfällig');
     const seg = candles.filter(x => x.t >= P5.t);
     const pv = zigzag(seg, b.pct).filter(x => x.t > P5.t);
     const topT = d === 1 ? 'H' : 'L', tops = pv.filter(x => x.type === topT), bots = pv.filter(x => x.type !== topT);
-    if (!bots.length) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' beginnt (' + zone + ')');
+    if (!bots.length) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' beginnt (' + zone + ')', 'Große Korrektur beginnt');
     const Cp = bots.reduce((m, x) => (q(x.p) < q(m.p) ? x : m));
     /* Ist der ganze Rückgang seit dem Hoch selbst fünfteilig, ist er erst Welle A der großen Korrektur. */
     const deepP = d === 1 ? Math.min(...seg.map(x => x.l)) : Math.max(...seg.map(x => x.h));
@@ -406,21 +408,21 @@
       const m = analyze(candles, p).main;
       if (m && m.dir === -d && m.rules.every(x => x.ok) && Math.abs(m.w.s.p - P5.p) <= 0.1 * R && m.w[1].t > P5.t
           && Math.abs(m.w[5].p - deepP) / deepP < 0.01)
-        return out(-d, 'short', 'Rückgang ' + fmt(P5.p) + ' → ' + fmt(m.w[5].p) + ' ist fünfteilig = erst Welle A der großen Korrektur (' + zone + ') – erwartet: B, danach C');
+        return out(-d, 'short', 'Rückgang ' + fmt(P5.p) + ' → ' + fmt(m.w[5].p) + ' ist fünfteilig = erst Welle A der großen Korrektur (' + zone + ') – erwartet: B, danach C', 'Große Korrektur läuft – bisher erst Welle A');
     }
     const B = tops.filter(x => x.t < Cp.t).reduce((m, x) => (!m || q(x.p) > q(m.p) ? x : m), null);
     const A = B ? bots.filter(x => x.t < B.t).reduce((m, x) => (!m || q(x.p) < q(m.p) ? x : m), null) : null;
-    if (!A || !B) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')');
-    if (r < 0.382) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')');
+    if (!A || !B) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')', 'Große Korrektur läuft');
+    if (r < 0.382) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')', 'Große Korrektur läuft');
     const last = candles[candles.length - 1].c;
     const abc = 'A ' + fmt(A.p) + ' · B ' + fmt(B.p) + ' · C ' + fmt(Cp.p);
-    if (q(last) > q(B.p)) return out(d, 'long', 'Große Korrektur beendet (' + abc + '), Kurs ' + (d === 1 ? 'über' : 'unter') + ' B ' + fmt(B.p));
+    if (q(last) > q(B.p)) return out(d, 'long', 'Große Korrektur beendet (' + abc + '), Kurs ' + up + ' B ' + fmt(B.p), 'Große Korrektur beendet', [T('open', 'ab Tagesschluss ' + dn, B.p)]);
     const after = seg.filter(x => x.t > Cp.t), cf = 0.15;
     const reb = after.length ? (d === 1 ? Math.max(...after.map(x => x.h)) : Math.min(...after.map(x => x.l))) : Cp.p;
     const confP = d === 1 ? Cp.p * (1 + cf) : Cp.p * (1 - cf);
-    if (q(reb) < q(confP)) return out(-d, 'short', 'C der großen Korrektur evtl. bei ' + fmt(Cp.p) + ' beendet (' + abc + ', ' + zone + ') – bestätigt ' + (d === 1 ? 'über ' : 'unter ') + fmt(confP));
+    if (q(reb) < q(confP)) return out(-d, 'short', 'C der großen Korrektur evtl. bei ' + fmt(Cp.p) + ' beendet (' + abc + ', ' + zone + ') – bestätigt ' + up + ' ' + fmt(confP), 'Große Korrektur evtl. bald beendet – noch unbestätigt', [T('open', 'ab Kurs ' + up, confP)]);
     void f;
-    return out(null, 'open', 'Große Korrektur evtl. beendet (' + abc + ', ' + zone + ') – Long erst ' + (d === 1 ? 'über ' : 'unter ') + fmt(B.p));
+    return out(null, 'open', 'Große Korrektur evtl. beendet (' + abc + ', ' + zone + ') – Long erst ' + up + ' ' + fmt(B.p), 'Große Korrektur vielleicht vorbei', [T('long', 'ab Tagesschluss ' + up, B.p), T('short', 'bei neuem ' + lowN + ' ' + dn, Cp.p)]);
   }
 
   /* Richtung je Zeiteinheit: Tag = aktives Szenario der aktuellen Zählung, Woche = Großes Bild (weekState). */
@@ -451,5 +453,5 @@
     return out;
   }
 
-  g.EW = { version: 11, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 12, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

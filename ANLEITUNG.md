@@ -37,31 +37,19 @@ Neue Dateiversion im Repository hochladen (gleicher Name ersetzt die alte) → *
 
 ## Die App lesen – von oben nach unten
 
-1. **Coin und Mindestbewegung**: Die Mindestbewegung (5–30 %) legt fest, ab welcher Größe eine Kursbewegung als eigene Welle zählt. 15 % ist der Standard.
-2. **Kurzfassung** (oberste Karte): Kurs, Stand der Zählung in einem Satz, dann drei Zeilen:
-   - **Tag** ▲ LONG / ▼ SHORT = Richtung des aktiven Szenarios (blau, wenn die Alternative aktiv ist).
-   - **Woche** ▲ LONG / – OFFEN / ▼ SHORT = übergeordnete Richtung aus dem Großen Bild.
-   - **Grenze** = Kurs, ab dem die Alternative aktiv wird, mit Abstand.
-3. **Szenarien**: Zwei Karten. Die aktive ist umrandet und trägt „AKTIV“.
-   - Orange = Hauptszenario: Die Welle am letzten Wendepunkt ist beendet, die nächste läuft.
-   - Blau = Alternative: Die Welle am letzten Wendepunkt läuft weiter. Sie wird aktiv bei einem neuen Tief (bzw. Hoch) jenseits dieses Wendepunkts; hält das Extrem 2 Tage, gilt wieder das Hauptszenario.
-   - „möglich“, „Warnzeichen“, „unwahrscheinlich“ beschreiben den Stand der nicht aktiven Karte.
-4. **Darauf achten**: Kursmarken, Etikett nach Wirkung: „für Hauptszenario“, „Warnzeichen“, „für Alternative“, „Marke“. Bei „Tagesschluss …“ zählt nur der Schlusskurs (01:00 Uhr deutscher Zeit), bei „Neues Tief/Hoch“ und „Kurs über/unter“ genügt das Erreichen im Tagesverlauf.
-5. **Wie einig sind sich die Einstellungen?**: Wie einheitlich die acht Mindestbewegungen urteilen (z. B. „7 von 8 Einstellungen aufwärts“). Keine Wahrscheinlichkeit. „Welle danach“ ist nicht die Wochen-Richtung.
-6. **Tageschart**:
-   - Zeile über dem Chart: wie „Tag“ in der Kurzfassung.
-   - Linien: „Alternative aktiv unter X“ (bzw. über X) und „Alternative unwahrscheinlich über Y“.
-   - Rechts von „heute“: Skizze beider Szenarien ohne Zeitmaßstab.
-7. **Wochenchart**:
-   - Ganze Zählung der gewählten Mindestbewegung (Start, 1–5, A-B-C).
-   - Zeile über dem Chart: wie „Woche“ in der Kurzfassung. ▼ SHORT = große Korrektur läuft noch; – OFFEN = A-B-C ist da und bestätigt, Ende möglich; ▲ LONG = Kurs über dem B-Hoch der großen Korrektur.
-8. **Großes Bild**: Größter regelkonformer Impuls der gesamten Historie (eigener Start) und wie weit er bisher korrigiert wurde (übliche Zone 38,2–78,6 %). Daraus stammt die Wochen-Richtung.
-9. **Wichtige Kurse / Regelprüfung**: Fibonacci-Marken mit Bezugsbewegung und Abstand zum Kurs; Prüfung der drei harten Elliott-Regeln (✓ erfüllt, ! knapp, ✕ verletzt).
-10. **Verlauf**:
-    - Die letzten 60 Tage, Stand je nach Tagesschluss, nachgerechnet nur mit den Kerzen, die damals schon abgeschlossen waren.
-    - Spalten: Tag (L/S/Alt.), Woche (L/S/offen), Kurs seither.
-    - Grau hinterlegte Zeilen = Wechsel am Tag oder in der Woche.
-    - Die Werte entstehen mit dem heutigen Rechenweg.
+Oben stehen Coin und **Wellengröße** (= Mindestbewegung, 5–30 %): ab welcher Größe eine Kursbewegung als eigene Welle zählt. 15 % ist der Standard.
+
+1. **Was ist jetzt?** (immer sichtbar): Kurs, Stand der Zählung in einem Satz, dann zwei Zeilen:
+   - **Tag** ▲ LONG / ▼ SHORT = Richtung des aktiven Szenarios (blau, wenn die Alternative aktiv ist). Rechts: bei welchem Kurs die Alternative aktiv wird, mit Abstand.
+   - **Woche** ▲ LONG / – OFFEN / ▼ SHORT = übergeordnete Richtung aus dem Großen Bild. Rechts: bei welchen Kursen sie wechselt, z. B. „▲ Long ab Tagesschluss über 87.396 · ▼ Short bei neuem Tief unter 40.833“.
+   - „Wie lese ich das?“ öffnet die Erklärung.
+2. **Wie sieht das aus?** (immer sichtbar): ein Chart, umschaltbar zwischen **Tag** (aktuelle Welle, Kursmarken, Skizze beider Szenarien) und **Woche** (ganze Zählung, getöntes Band = übliche Endzone der großen Korrektur).
+3. **Worauf achten?** (eingeklappt): die entscheidenden Kursmarken, Etikett nach Wirkung („für Hauptszenario“, „Warnzeichen“, „für Alternative“, „Marke“). Darunter „Alle Marken zeigen“ mit den Fibonacci-Marken.
+4. **Wie sicher ist das?** (eingeklappt): drei Prüfungen mit ✓ / ! / ✕ – Elliott-Regeln, Einigkeit der 8 Wellengrößen, ob der letzte Wendepunkt bestätigt ist. Darunter Szenarien im Detail, Vergleich aller Wellengrößen und die Regelprüfung im Einzelnen.
+5. **Was war bisher?** (eingeklappt): die letzten 60 Tage, Stand je nach Tagesschluss, nachgerechnet nur mit den damals abgeschlossenen Kerzen. Spalten Tag (L/S/Alt.), Woche (L/S/offen), Kurs seither. Grau = Wechsel.
+6. **Hintergrund** (eingeklappt): Großes Bild (größter Impuls der ganzen Historie, eigener Start) und Hinweise.
+
+Jeder eingeklappte Block zeigt schon zugeklappt eine Vorschau. Die App merkt sich auf dem Gerät, welche Blöcke offen waren und welcher Chart gewählt war.
 
 Jeder Abschnitt hat in der App ein **?** mit einer ausführlicheren Erklärung.
 
