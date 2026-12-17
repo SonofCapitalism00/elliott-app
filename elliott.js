@@ -22,14 +22,15 @@
            ist die Reihenfolge unklar; dann gilt das neue Hoch. */
         const pL = out[out.length - 1], newHigh = x.h > hiP;
         const canH = hi !== skip && hiP >= pL.p * (1 + f) && x.l <= hiP * (1 - f);
-        if (canH && (!newHigh || x.l < pL.p)) { push(hi, 'H', hiP); dir = -1; lo = i; loP = x.l; }
-        else if (x.l < pL.p) { out[out.length - 1] = { i, t: x.t, p: x.l, type: 'L', prov: false }; hi = i; hiP = x.c; skip = i; }
+        /* Ein verlegtes Extrem bleibt vorläufig, bis der Gegenpunkt bestätigt ist. */
+        if (canH && (!newHigh || x.l < pL.p)) { pL.prov = false; push(hi, 'H', hiP); dir = -1; lo = i; loP = x.l; }
+        else if (x.l < pL.p) { out[out.length - 1] = { i, t: x.t, p: x.l, type: 'L', prov: true }; hi = i; hiP = x.c; skip = i; }
         else if (newHigh) { hi = i; hiP = x.h; }
       } else {
         const pH = out[out.length - 1], newLow = x.l < loP;
         const canL = lo !== skip && loP <= pH.p * (1 - f) && x.h >= loP * (1 + f);
-        if (canL && (!newLow || x.h > pH.p)) { push(lo, 'L', loP); dir = 1; hi = i; hiP = x.h; }
-        else if (x.h > pH.p) { out[out.length - 1] = { i, t: x.t, p: x.h, type: 'H', prov: false }; lo = i; loP = x.c; skip = i; }
+        if (canL && (!newLow || x.h > pH.p)) { pH.prov = false; push(lo, 'L', loP); dir = 1; hi = i; hiP = x.h; }
+        else if (x.h > pH.p) { out[out.length - 1] = { i, t: x.t, p: x.h, type: 'H', prov: true }; lo = i; loP = x.c; skip = i; }
         else if (newLow) { lo = i; loP = x.l; }
       }
     }
@@ -167,7 +168,7 @@
     const m = res.main;
     res.validCount = counts.filter(c => c.rules.every(r => r.ok)).length;
     res.mainValid = !!m && m.rules.every(r => r.ok);
-    if (!m) { if (last != null) genericSignals(res, null); return res; }
+    if (!m) { if (last != null) genericSignals(res, null, pct); return res; }
     const d = m.dir, s = m.w.s.p, p5 = m.w[5].p, R = Math.abs(p5 - s);
     [0.382, 0.5, 0.618, 0.786].forEach(r => res.fibs.push({ label: pctTxt(r) + ' Impuls', p: p5 - d * r * R, kind: 'imp' }));
     const A = m.w.A, B = m.w.B, C = m.w.C;
@@ -183,7 +184,7 @@
       scenariosC(res, m);
     } else {
       res.fibs = res.fibs.filter(f => f.p > 0);
-      genericSignals(res, m);
+      genericSignals(res, m, pct);
     }
     return res;
   }
@@ -227,22 +228,44 @@
     const i1 = L.find(x => x.text.startsWith('i') && x.text.replace('?', '') === 'i');
     res.invalid.main = C.p;
     res.invalid.alt = i1 && L.length >= 4 ? i1.p : ret382;
-    const up = d === 1 ? 'über' : 'unter', dn = d === 1 ? 'unter' : 'über';
-    const sig = (text, p, side, effect) => res.signals.push({ text, p, side, effect, dist: (p - last) / last });
-    sig('Tagesschluss ' + up + ' ' + fmt(swingHi), swingHi, up, 'stützt das Hauptszenario (Korrektur beendet)');
-    if (lastLow && Math.abs(lastLow.p - C.p) > 1e-9) sig('Bruch ' + dn + ' ' + fmt(lastLow.p), lastLow.p, dn, 'frühes Warnzeichen für die Alternative');
-    sig('Tagesschluss ' + dn + ' ' + fmt(C.p), C.p, dn, 'aktiviert die Alternative (Welle C läuft weiter)');
-    sig((d === 1 ? 'Anstieg' : 'Rückgang') + ' ' + up + ' ' + fmt(res.invalid.alt), res.invalid.alt, up, 'macht die Alternative unwahrscheinlich');
+    const up = d === 1 ? 'über' : 'unter', dn = d === 1 ? 'unter' : 'über', ext = d === 1 ? 'Tief' : 'Hoch';
+    const sig = (text, p, side, effect, kind) => res.signals.push({ text, p, side, effect, kind, dist: (p - last) / last });
+    sig('Tagesschluss ' + up + ' ' + fmt(swingHi), swingHi, up, 'stützt das Hauptszenario (Korrektur beendet)', 'pro-main');
+    if (lastLow && Math.abs(lastLow.p - C.p) > 1e-9) sig('Kurs ' + dn + ' ' + fmt(lastLow.p), lastLow.p, dn, 'Warnzeichen gegen das Hauptszenario', 'warn');
+    sig('Neues ' + ext + ' ' + dn + ' ' + fmt(C.p), C.p, dn, 'Alternative wird aktiv (Welle C läuft weiter)', 'pro-alt');
+    sig('Kurs ' + up + ' ' + fmt(res.invalid.alt), res.invalid.alt, up, 'macht die Alternative unwahrscheinlich', 'contra-alt');
   }
 
-  function genericSignals(res, m) {
+  /* Phasen Impuls, A, B: Bestätigungsmarke des letzten Zählpunkts und Auslöser der Alternative. */
+  function genericSignals(res, m, pct) {
     const last = res.last, P = res.piv.filter(x => !x.prov);
+    const sig = (text, p, side, effect, kind) => res.signals.push({ text, p, side, effect, kind, dist: (p - last) / last });
+    if (m) {
+      const key = keyOf(m), pt = m.w[key], cur = WAVE[key], f = pct / 100;
+      const beyond = pt.type === 'H' ? 'über' : 'unter', back = pt.type === 'H' ? 'unter' : 'über', ext = pt.type === 'H' ? 'Hoch' : 'Tief';
+      if (pt.prov) { const conf = pt.type === 'H' ? pt.p * (1 - f) : pt.p * (1 + f);
+        sig('Tagesschluss ' + back + ' ' + fmt(conf), conf, back, 'bestätigt das Ende von ' + cur.cur + ' (stützt das Hauptszenario)', 'pro-main'); }
+      sig('Neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p), pt.p, beyond, 'Alternative wird aktiv (' + cur.cur + ' läuft weiter)', 'pro-alt');
+      res.invalid.main = pt.p;
+      const near = x => Math.abs(x.p - pt.p) / pt.p < 1e-6;
+      const hi = [...P].reverse().find(x => x.type === 'H' && !near(x)), lo = [...P].reverse().find(x => x.type === 'L' && !near(x));
+      if (hi && hi.p > last) sig('Tagesschluss über ' + fmt(hi.p), hi.p, 'über', 'letztes bestätigtes Hoch überwunden', 'mark');
+      if (lo && lo.p < last) sig('Tagesschluss unter ' + fmt(lo.p), lo.p, 'unter', 'letztes bestätigtes Tief unterschritten', 'mark');
+      return;
+    }
     const hi = [...P].reverse().find(x => x.type === 'H'), lo = [...P].reverse().find(x => x.type === 'L');
-    const sig = (text, p, side, effect) => res.signals.push({ text, p, side, effect, dist: (p - last) / last });
-    if (hi) sig('Tagesschluss über ' + fmt(hi.p), hi.p, 'über', 'letztes Hoch überwunden');
-    if (lo) sig('Tagesschluss unter ' + fmt(lo.p), lo.p, 'unter', 'letztes Tief unterschritten');
-    if (m) res.invalid.main = m.phase === 'impulse' ? m.w[4].p : (m.w.A ? m.w[5].p : null);
+    if (hi) sig('Tagesschluss über ' + fmt(hi.p), hi.p, 'über', 'letztes Hoch überwunden', 'mark');
+    if (lo) sig('Tagesschluss unter ' + fmt(lo.p), lo.p, 'unter', 'letztes Tief unterschritten', 'mark');
   }
+
+  /* Letzter Zählpunkt und Wellennamen je Phase. cur = Welle, die an diesem Punkt endet; nxt = Welle danach. */
+  const keyOf = m => (m.w.C ? 'C' : m.w.B ? 'B' : m.w.A ? 'A' : 5);
+  const WAVE = {
+    5: { cur: 'der Impuls', curN: 'Impuls', nxt: 'Korrektur' },
+    A: { cur: 'Welle A', curN: 'Welle A', nxt: 'Gegenbewegung B' },
+    B: { cur: 'Gegenbewegung B', curN: 'Gegenbewegung B', nxt: 'Welle C' },
+    C: { cur: 'Welle C', curN: 'Korrektur', nxt: null }
+  };
 
   /* Welche Welle folgt auf den letzten Zählpunkt, und wohin geht es danach (+1 auf, -1 ab)? */
   function nextOf(key, d) {
@@ -266,7 +289,7 @@
       const wn = key === '5' ? 'Welle 5' : 'Welle ' + key;
       const text = prov
         ? wn + ' evtl. bei ' + fmt(pt.p) + ' beendet (bestätigt ' + (pt.type === 'H' ? 'unter ' : 'über ') + fmt(confirm) + ') – dann ' + n.name + ' ' + ri(n.next)
-        : wn + ' bei ' + fmt(pt.p) + ' abgeschlossen – ' + n.name + ' ' + ri(n.next) + ' läuft';
+        : wn + ' bei ' + fmt(pt.p) + ' beendet (bestätigt) – ' + n.name + ' ' + ri(n.next) + ' läuft';
       rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, mid: n.mid, text });
       const seen = new Set();
       a.signals.map(s => s.p).concat(a.invalid.main != null ? [a.invalid.main] : []).forEach(p => {
@@ -325,68 +348,88 @@
       waves: ['s', 1, 2, 3, 4, 5].map(j => ({ n: j === 's' ? 'Start' : String(j), p: k.w[j].p, t: k.w[j].t })) };
   }
 
-  /* Welches Szenario ist aktiv? Liefert Haupt- und Alternativszenario mit Richtung, Text, Bedingung und Status. */
+  /* Welches Szenario ist aktiv? Eine Regel für alle Phasen:
+     Hauptszenario = die Welle NACH dem letzten Zählpunkt. Alternative = die Welle am letzten Zählpunkt läuft weiter.
+     Die Alternative ist aktiv, solange der letzte Zählpunkt ein frisches, unbestätigtes Extrem ist (höchstens 2 Tage alt). */
   function scenarioState(a, candles, pct, now) {
     const m = a && a.main;
     if (!m) return null;
     const DAY = 864e5, d = m.dir, f = pct / 100, ar = x => (x === 1 ? '▲ ' : '▼ ');
-    const ab = d === 1 ? 'über' : 'unter', be = d === 1 ? 'unter' : 'über', ext = d === 1 ? 'Tief' : 'Hoch';
+    const key = keyOf(m), pt = m.w[key], W = WAVE[key], nx = nextOf(String(key), d).next;
+    const isH = pt.type === 'H', ext = isH ? 'Hoch' : 'Tief', beyond = isH ? 'über' : 'unter', back = isH ? 'unter' : 'über';
     const n = candles.length, lastT = candles[n - 1].t;
-    const st = re => { const s = a.signals.find(x => re.test(x.effect)); return s ? sigState(s, candles, now) : null; };
+    const st = k => { const s = a.signals.find(x => x.kind === k); return s ? sigState(s, candles, now) : null; };
     const ds = t => { const x = new Date(t); return String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; };
-    const res = { active: 'main', main: { dir: d }, alt: { dir: -d } };
-    if (m.phase === 'C') {
-      const C = m.w.C, conf = C.prov ? (C.type === 'H' ? C.p * (1 - f) : C.p * (1 + f)) : null;
-      const fresh = C.prov && (lastT - C.t) <= 2 * DAY;
-      const sup = st(/stützt/), warn = st(/Warnzeichen/), unl = st(/unwahrscheinlich/);
-      res.main.text = ar(d) + (d === 1 ? 'Anstieg' : 'Rückgang') + ': Korrektur bei ' + fmt(C.p) + ' beendet';
-      res.main.cond = 'gilt, solange der Tagesschluss ' + ab + ' ' + fmt(C.p) + ' bleibt';
-      res.alt.text = ar(-d) + 'Welle C läuft weiter (neues ' + ext + ' ' + be + ' ' + fmt(C.p) + ')';
-      res.alt.cond = 'aktiv, sobald ein neues ' + ext + ' ' + be + ' dem bisherigen entsteht';
-      if (fresh) {
-        res.active = 'alt';
-        res.alt.badge = 'aktiv – neues ' + ext + ' am ' + ds(C.t);
-        res.main.badge = 'noch nicht begonnen';
-        res.main.cond = 'beginnt erst, wenn das ' + ext + ' von ' + fmt(C.p) + ' hält';
-      } else {
-        res.main.badge = sup && sup.closed ? 'aktiv · bestätigt'
-          : C.prov ? 'aktiv · Wende noch unbestätigt (bestätigt ' + (C.type === 'H' ? 'unter ' : 'über ') + fmt(conf) + ')'
-          : warn && (warn.now || warn.closed) ? 'aktiv · Warnzeichen' : 'aktiv';
-        res.alt.badge = unl && (unl.now || unl.closed) ? 'unwahrscheinlich' : warn && (warn.now || warn.closed) ? 'möglich · Warnzeichen' : 'möglich';
-      }
+    const conf = pt.prov ? (isH ? pt.p * (1 - f) : pt.p * (1 + f)) : null;
+    const fresh = pt.prov && (lastT - pt.t) <= 2 * DAY;
+    const nxName = W.nxt ? W.nxt + ' ' + (nx === 1 ? 'aufwärts' : 'abwärts') : (nx === 1 ? 'Anstieg' : 'Rückgang');
+    const res = { active: 'main', key: String(key), main: { dir: nx }, alt: { dir: -nx } };
+    res.main.text = ar(nx) + nxName + ': ' + W.curN + ' bei ' + fmt(pt.p) + ' beendet';
+    res.main.cond = 'gilt, solange kein neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ' entsteht';
+    res.alt.text = ar(-nx) + W.cur.replace(/^der /, '') + ' läuft weiter (neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ')';
+    res.alt.cond = 'wird aktiv bei neuem ' + ext + ' ' + beyond + ' ' + fmt(pt.p);
+    const sup = st('pro-main'), warn = st('warn'), unl = st('contra-alt');
+    if (fresh) {
+      res.active = 'alt';
+      res.alt.text = ar(-nx) + W.cur.replace(/^der /, '') + ' läuft weiter – neues ' + ext + ' bei ' + fmt(pt.p) + ' am ' + ds(pt.t);
+      res.alt.badge = 'aktiv – neues ' + ext + ' am ' + ds(pt.t);
+      res.alt.cond = 'bleibt aktiv, solange neue ' + (isH ? 'Hochs' : 'Tiefs') + ' entstehen';
+      res.main.badge = 'noch nicht begonnen';
+      res.main.cond = 'beginnt, wenn das ' + ext + ' von ' + fmt(pt.p) + ' 2 Tage hält (bestätigt ' + back + ' ' + fmt(conf) + ')';
     } else {
-      const w = m.w;
-      if (m.phase === 'impulse') {
-        res.main.text = ar(d) + 'Impuls ' + (d === 1 ? 'aufwärts' : 'abwärts') + ' läuft weiter';
-        res.main.cond = 'gilt, solange ' + ab + ' ' + fmt(w[4].p);
-        res.alt.text = ar(-d) + 'Impuls beendet, Korrektur beginnt';
-        res.alt.cond = 'wahrscheinlicher bei Tagesschluss ' + be + ' ' + fmt(w[4].p);
-      } else {
-        res.main.dir = -d; res.alt.dir = d;
-        res.main.text = ar(-d) + 'Korrektur läuft (Welle ' + m.phase + ')';
-        res.main.cond = 'gilt, solange ' + be + ' ' + fmt(w[5].p);
-        res.alt.text = ar(d) + 'Korrektur vorbei, Trend geht weiter';
-        res.alt.cond = 'bei neuem ' + (d === 1 ? 'Hoch über ' : 'Tief unter ') + fmt(w[5].p);
-      }
-      res.main.badge = 'aktiv'; res.alt.badge = 'möglich';
+      res.main.badge = sup && sup.closed ? 'aktiv · bestätigt'
+        : pt.prov ? 'aktiv · Wende noch unbestätigt (bestätigt ' + back + ' ' + fmt(conf) + ')'
+        : warn && (warn.now || warn.closed) ? 'aktiv · Warnzeichen' : 'aktiv';
+      res.alt.badge = unl && (unl.now || unl.closed) ? 'unwahrscheinlich' : warn && (warn.now || warn.closed) ? 'möglich · Warnzeichen' : 'möglich';
     }
     res.validCount = a.mainValid;
     return res;
   }
 
-  /* Richtung je Zeiteinheit: Tag = Hauptszenario der aktuellen Zählung, Woche = eine Ebene höher (Großes Bild). */
-  function tfDirs(sc, b) {
-    const ls = x => (x === 1 ? 'Long' : 'Short');
-    let day = null, week = null;
-    if (sc) day = sc.active === 'main'
-      ? { dir: sc.main.dir, sub: sc.main.text.slice(2) }
-      : { dir: null, sub: 'Hauptszenario nicht aktiv – Alternative aktiv (' + ls(sc.alt.dir) + ')' };
-    if (b) {
-      const imp = fmt(b.waves[0].p) + ' → ' + fmt(b.waves[5].p);
-      week = b.retr >= 1 ? { dir: null, sub: 'Große Zählung ' + imp + ' hinfällig' }
-        : { dir: -b.dir, sub: 'Korrektur des großen Impulses ' + imp + (b.retr < 0.382 ? ' · Rücklauf bisher flach' : ' · übliche Endzone erreicht, Ende möglich') };
+  /* Übergeordnete Richtung (Woche) aus dem Großen Bild: Wie weit ist die Korrektur des großen Impulses?
+     Nur Kerzen bis zum jeweiligen Tag (kein Vorgriff). */
+  function weekState(candles, b) {
+    if (!b) return null;
+    const d = b.dir, q = p => d * p, P5 = b.count.w[5], S = b.count.w.s, R = Math.abs(P5.p - S.p);
+    const imp = fmt(S.p) + ' → ' + fmt(P5.p), f = b.pct / 100, r = b.retr;
+    const zone = pctTxt(r) + (r < 0.382 ? ' – flacher als üblich' : r <= 0.786 ? ' – übliche Zone' : ' – tiefer als üblich');
+    const out = (dir, state, sub) => ({ dir, state, sub, imp });
+    if (r >= 1) return out(null, 'void', 'Große Zählung ' + imp + ' hinfällig (Kurs unter dem Start)');
+    const seg = candles.filter(x => x.t >= P5.t);
+    const pv = zigzag(seg, b.pct).filter(x => x.t > P5.t);
+    const topT = d === 1 ? 'H' : 'L', tops = pv.filter(x => x.type === topT), bots = pv.filter(x => x.type !== topT);
+    if (!bots.length) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' beginnt (' + zone + ')');
+    const Cp = bots.reduce((m, x) => (q(x.p) < q(m.p) ? x : m));
+    /* Ist der ganze Rückgang seit dem Hoch selbst fünfteilig, ist er erst Welle A der großen Korrektur. */
+    const deepP = d === 1 ? Math.min(...seg.map(x => x.l)) : Math.max(...seg.map(x => x.h));
+    for (const p of [15, 20, 25, 30]) {
+      const m = analyze(candles, p).main;
+      if (m && m.dir === -d && m.rules.every(x => x.ok) && Math.abs(m.w.s.p - P5.p) <= 0.1 * R && m.w[1].t > P5.t
+          && Math.abs(m.w[5].p - deepP) / deepP < 0.01)
+        return out(-d, 'short', 'Rückgang ' + fmt(P5.p) + ' → ' + fmt(m.w[5].p) + ' ist fünfteilig = erst Welle A der großen Korrektur (' + zone + ') – erwartet: B, danach C');
     }
-    return { day, week };
+    const B = tops.filter(x => x.t < Cp.t).reduce((m, x) => (!m || q(x.p) > q(m.p) ? x : m), null);
+    const A = B ? bots.filter(x => x.t < B.t).reduce((m, x) => (!m || q(x.p) < q(m.p) ? x : m), null) : null;
+    if (!A || !B) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')');
+    if (r < 0.382) return out(-d, 'short', 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')');
+    const last = candles[candles.length - 1].c;
+    const abc = 'A ' + fmt(A.p) + ' · B ' + fmt(B.p) + ' · C ' + fmt(Cp.p);
+    if (q(last) > q(B.p)) return out(d, 'long', 'Große Korrektur beendet (' + abc + '), Kurs ' + (d === 1 ? 'über' : 'unter') + ' B ' + fmt(B.p));
+    const after = seg.filter(x => x.t > Cp.t), cf = 0.15;
+    const reb = after.length ? (d === 1 ? Math.max(...after.map(x => x.h)) : Math.min(...after.map(x => x.l))) : Cp.p;
+    const confP = d === 1 ? Cp.p * (1 + cf) : Cp.p * (1 - cf);
+    if (q(reb) < q(confP)) return out(-d, 'short', 'C der großen Korrektur evtl. bei ' + fmt(Cp.p) + ' beendet (' + abc + ', ' + zone + ') – bestätigt ' + (d === 1 ? 'über ' : 'unter ') + fmt(confP));
+    void f;
+    return out(null, 'open', 'Große Korrektur evtl. beendet (' + abc + ', ' + zone + ') – Long erst ' + (d === 1 ? 'über ' : 'unter ') + fmt(B.p));
+  }
+
+  /* Richtung je Zeiteinheit: Tag = aktives Szenario der aktuellen Zählung, Woche = Großes Bild (weekState). */
+  function tfDirs(sc, w) {
+    let day = null;
+    if (sc) day = sc.active === 'main'
+      ? { dir: sc.main.dir, alt: false, sub: sc.main.text.slice(2) }
+      : { dir: sc.alt.dir, alt: true, sub: 'Alternative aktiv: ' + sc.alt.text.slice(2) };
+    return { day, week: w || null };
   }
 
   /* Verlauf nachrechnen: je vergangenem Tag nur mit den bis dahin bekannten Tageskerzen. Neueste zuerst. */
@@ -397,15 +440,16 @@
     for (let k = 0; k < Math.min(days || 60, n); k++) {
       const c = candles.slice(0, n - k), x = c[c.length - 1];
       const a = analyze(c, pct), s = scenarioState(a, c, pct, k ? x.t + DAY : undefined);
-      const t = tfDirs(s, bigPicture(c));
+      const w = weekState(c, bigPicture(c));
       const st = !s ? 'none' : s.active === 'alt' ? 'alt' : s.main.dir === 1 ? 'long' : 'short';
-      out.push({ t: x.t, p: x.c, today: k === 0, state: st, dayDir: t.day ? t.day.dir : null, altDir: s ? s.alt.dir : null,
-        week: t.week ? t.week.dir : null, text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative: ' + s.alt.text.slice(2) : s.main.text.slice(2)),
-        since: (lastP - x.c) / x.c, change: false });
+      out.push({ t: x.t, p: x.c, today: k === 0, state: st, dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
+        week: w ? w.dir : null, weekState: w ? w.state : 'none', weekText: w ? w.sub : '',
+        text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative aktiv: ' + s.alt.text.slice(2) : s.main.text.slice(2)),
+        since: (lastP - x.c) / x.c, change: false, weekChange: false });
     }
-    for (let i = 0; i < out.length - 1; i++) out[i].change = out[i].state !== out[i + 1].state;
+    for (let i = 0; i < out.length - 1; i++) { out[i].change = out[i].state !== out[i + 1].state; out[i].weekChange = out[i].weekState !== out[i + 1].weekState; }
     return out;
   }
 
-  g.EW = { version: 10, backfill, tfDirs, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 11, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
