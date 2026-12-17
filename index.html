@@ -86,6 +86,15 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
 #ovT td.ar{text-align:center;white-space:nowrap}
 #ovT tr.cur td{background:var(--now)}
 .ovn{font-size:13px;color:var(--mut);margin-top:6px}
+.bigt{margin:6px 0 10px;line-height:1.45}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--card);margin:18px 6px 4px}
+.bar .band,.legend .sw{position:absolute;top:0;bottom:0;background:var(--mainbg);border:1px solid var(--main);border-radius:4px}
+.legend .sw{position:static;display:inline-block;width:18px;height:10px;vertical-align:-1px;margin-right:5px}
+.bar .tk{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.mk{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);vertical-align:-2px;margin-right:5px}
+.bar .mk{position:absolute;top:50%;margin:0;transform:translate(-50%,-50%);width:16px;height:16px}
+.mk.now{background:var(--ink)}.mk.deep{background:var(--bg);border-color:var(--ink)}
+.ends{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);margin:0 0 8px}
 .ov[hidden]{display:none}
 #ovT tbody tr{cursor:pointer}
 #ovT tbody tr:focus-visible{outline:3px solid var(--hi);outline-offset:-3px}
@@ -185,6 +194,17 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 <div class="chart sm"><canvas id="cW" role="img" aria-label="Wochenschlusskurse mit Wellen 1 bis 5 und A, B, C"></canvas></div>
 </div>
 
+<section class="ov" id="big" hidden>
+  <div class="h2r"><h2>Großes Bild</h2><button type="button" class="q" data-h="hBig" aria-expanded="false" aria-label="Erklärung Großes Bild">?</button></div>
+  <p class="help" id="hBig" hidden>Hier sucht die App über die gesamte verfügbare Kurshistorie nach der größten Fünferwelle, die alle Regeln erfüllt und deren Wellen zeitlich zueinander passen (Mindestbewegung 20 bis 30 %). Nach ihrem Ende erwartet die Theorie eine Korrektur des ganzen Impulses. 38,2 bis 78,6 % sind übliche Rücklaufzonen, keine Kursziele. Diese Zählung liegt eine Ebene über der Zählung oben. Ein scheinbarer Widerspruch ist deshalb normal. Die Kurshistorie beginnt bei Binance je nach Coin erst ab 2017, ältere Wellen sind nicht enthalten.</p>
+  <p class="bigt" id="bigT"></p>
+  <div class="bar" id="bigBar" aria-hidden="true"></div>
+  <div class="ends" id="bigEnds"></div>
+  <div class="legend"><span><b class="mk now"></b>jetzt</span><span><b class="mk deep"></b>weitester Rücklauf</span><span><i class="sw"></i>übliche Zone 38,2–78,6 %</span></div>
+  <div class="chips" id="bigLv"></div>
+  <div class="ovn" id="bigW"></div>
+</section>
+
 <div class="cols">
   <section><h2>Wichtige Kurse</h2><table><thead><tr><th>Marke</th><th style="text-align:right">Kurs</th><th style="text-align:right">Abstand</th></tr></thead><tbody id="fibs"></tbody></table></section>
   <section><div class="h2r"><h2>Regelprüfung</h2><button type="button" class="q" data-h="hRule" aria-expanded="false" aria-label="Erklärung Regelprüfung">?</button></div>
@@ -201,8 +221,8 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=7"></script>
-<script src="data.js?v=7"></script>
+<script src="elliott.js?v=8"></script>
+<script src="data.js?v=8"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -329,6 +349,7 @@ function render(d) {
   $('head').textContent = h; $('phase').textContent = ph;
   try { renderOverview(d, pct, last); } catch (e) { $('ov').hidden = true; console.error(e); }
   try { renderHistory(d, h, pct, last); } catch (e) { console.error(e); }
+  try { renderBig(d, last); } catch (e) { $('big').hidden = true; console.error(e); }
 
   const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Hauptszenario'] : /Warn/.test(e) ? ['t-warn', 'Warnzeichen'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
   const stTxt = s => {
@@ -363,6 +384,26 @@ function render(d) {
   $('counts').textContent = m ? 'Hauptzählung ' + desc(m) + (a.alt ? ' | Alternative ' + desc(a.alt) : '') + ' | ' + a.validCount + ' Zählungen erfüllen alle Regeln (Auswahl der besten ' + a.counts.length + ').' : '';
 
   draw(d, a);
+}
+
+let bigCache = { key: '', b: null };
+function renderBig(d, last) {
+  const c = d.candles, key = [c[0].t, c.length, c[c.length - 1].t, c[c.length - 1].c].join('|');
+  if (bigCache.key !== key) bigCache = { key, b: EW.bigPicture(c) };
+  const b = bigCache.b;
+  $('big').hidden = !b;
+  if (!b) return;
+  const md = t => { const x = new Date(t); return String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + String(x.getUTCFullYear()).slice(2); };
+  $('bigT').textContent = b.text;
+  const pos = r => Math.max(0, Math.min(100, r * 100)).toFixed(1) + '%';
+  $('bigBar').innerHTML = '<div class="band" style="left:38.2%;width:40.4%"></div>'
+    + b.zones.map(z => '<i class="tk" style="left:' + pos(z.r) + '"></i>').join('')
+    + '<b class="mk deep" style="left:' + pos(b.retr) + '" title="weitester Rücklauf"></b>'
+    + '<b class="mk now" style="left:' + pos(b.retrNow) + '" title="jetzt"></b>';
+  $('bigEnds').innerHTML = '<span>0 % = Ende Welle 5 (' + EW.fmt(b.waves[5].p) + ')</span><span>100 % = Start (' + EW.fmt(b.waves[0].p) + ')</span>';
+  $('bigLv').innerHTML = '<span class="k">Rücklaufzonen:</span>' + b.zones.map(z => '<span class="chip">' + EW.fmt(z.p) + ' <small>' + z.label + '</small></span>').join('')
+    + '<span class="chip now">' + EW.fmt(last) + ' <small>jetzt ' + EW.pctTxt(b.retrNow) + '</small></span>';
+  $('bigW').textContent = 'Zählung: ' + b.waves.map(w => w.n + ' ' + EW.fmt(w.p) + ' (' + md(w.t) + ')').join(' · ') + ' · Mindestbewegung ' + b.pct + ' %';
 }
 
 function renderOverview(d, pct, last) {
@@ -501,7 +542,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 7;
+const APP_V = 8;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}

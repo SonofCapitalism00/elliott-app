@@ -5,29 +5,36 @@
   function zigzag(c, pct) {
     if (!c || c.length < 3) return [];
     const f = pct / 100, out = [];
-    let dir = 0, hi = 0, lo = 0;
-    const push = (i, type, prov) => out.push({ i, t: c[i].t, p: type === 'H' ? c[i].h : c[i].l, type, prov: !!prov });
+    let dir = 0, hi = 0, lo = 0, hiP = c[0].h, loP = c[0].l, skip = -1;
+    /* skip: Kerze, deren Extrem schon Wendepunkt ist. Ihr Gegen-Extrem lag zeitlich wohl davor
+       (z. B. Absturzkerze: erst Hoch, dann Tief) und zählt nicht als nächster Wendepunkt. */
+    const push = (i, type, p, prov) => out.push({ i, t: c[i].t, p, type, prov: !!prov });
     for (let i = 1; i < c.length; i++) {
       const x = c[i];
       if (dir === 0) {
-        if (x.h > c[hi].h) hi = i;
-        if (x.l < c[lo].l) lo = i;
-        if (hi > lo && c[hi].h >= c[lo].l * (1 + f)) { push(lo, 'L'); dir = 1; }
-        else if (lo > hi && c[lo].l <= c[hi].h * (1 - f)) { push(hi, 'H'); dir = -1; }
+        if (x.h > hiP) { hi = i; hiP = x.h; }
+        if (x.l < loP) { lo = i; loP = x.l; }
+        if (hi > lo && hiP >= loP * (1 + f)) { push(lo, 'L', loP); dir = 1; }
+        else if (lo > hi && loP <= hiP * (1 - f)) { push(hi, 'H', hiP); dir = -1; }
       } else if (dir === 1) {
-        const pL = out[out.length - 1];
-        if (x.l < pL.p) { out[out.length - 1] = { i, t: x.t, p: x.l, type: 'L', prov: false }; hi = i; }
-        else if (x.h > c[hi].h) hi = i;
-        else if (x.l <= c[hi].h * (1 - f)) { push(hi, 'H'); dir = -1; lo = i; }
+        /* Das bisherige Hoch liegt sicher vor dieser Kerze: Reißt ihr Tief die Schwelle, ist es bestätigt –
+           auch wenn dasselbe Tief unter dem letzten Tief liegt. Nur wenn die Kerze selbst ein neues Hoch macht,
+           ist die Reihenfolge unklar; dann gilt das neue Hoch. */
+        const pL = out[out.length - 1], newHigh = x.h > hiP;
+        const canH = hi !== skip && hiP >= pL.p * (1 + f) && x.l <= hiP * (1 - f);
+        if (canH && (!newHigh || x.l < pL.p)) { push(hi, 'H', hiP); dir = -1; lo = i; loP = x.l; }
+        else if (x.l < pL.p) { out[out.length - 1] = { i, t: x.t, p: x.l, type: 'L', prov: false }; hi = i; hiP = x.c; skip = i; }
+        else if (newHigh) { hi = i; hiP = x.h; }
       } else {
-        const pH = out[out.length - 1];
-        if (x.h > pH.p) { out[out.length - 1] = { i, t: x.t, p: x.h, type: 'H', prov: false }; lo = i; }
-        else if (x.l < c[lo].l) lo = i;
-        else if (x.h >= c[lo].l * (1 + f)) { push(lo, 'L'); dir = 1; hi = i; }
+        const pH = out[out.length - 1], newLow = x.l < loP;
+        const canL = lo !== skip && loP <= pH.p * (1 - f) && x.h >= loP * (1 + f);
+        if (canL && (!newLow || x.h > pH.p)) { push(lo, 'L', loP); dir = 1; hi = i; hiP = x.h; }
+        else if (x.h > pH.p) { out[out.length - 1] = { i, t: x.t, p: x.h, type: 'H', prov: false }; lo = i; loP = x.c; skip = i; }
+        else if (newLow) { lo = i; loP = x.l; }
       }
     }
-    if (dir === 1) push(hi, 'H', true);
-    else if (dir === -1) push(lo, 'L', true);
+    if (dir === 1 && hi !== skip) push(hi, 'H', hiP, true);
+    else if (dir === -1 && lo !== skip) push(lo, 'L', loP, true);
     return out;
   }
 
@@ -93,7 +100,11 @@
     if (between(r4, 0.236, 0.618)) fib += 1;
     if (L3 >= L1) fib += 0.5;
     const tight = rules.some(r => r.ok && r.margin < Math.abs(w5.p - s.p) * 0.02);
-    return { dir: d, idx, w: { s, 1: w1, 2: w2, 3: w3, 4: w4, 5: w5 }, rules, size, fib: fib + balance, tight, r2, r4,
+    /* Zeitprüfung: keine Welle darf im Vergleich zur ganzen Zählung nur ein Wimpernschlag sein. */
+    const D = [1, 2, 3, 4, 5].map(k => P[k].t - P[k - 1].t), tot = Math.max(1, w5.t - s.t);
+    const minShare = Math.min(...D) / tot;
+    const timeBal = Math.min(D[0], D[2], D[4]) / Math.max(1, D[0], D[2], D[4]);
+    return { dir: d, idx, w: { s, 1: w1, 2: w2, 3: w3, 4: w4, 5: w5 }, rules, size, fib: fib + balance, tight, r2, r4, minShare, timeBal,
       score: 0, phase: 'impulse' };
   }
 
@@ -138,7 +149,8 @@
     for (const c of all) {
       const rec = (c.w[5].t - firstT) / Math.max(1, lastT - firstT);
       const hard = c.rules.every(r => r.ok) ? 0 : -10;
-      c.score = 3 * c.size / maxSize + c.fib + rec + hard;
+      const time = 0.5 * c.timeBal + (c.minShare < 0.01 ? -3 : 0);
+      c.score = 3 * c.size / maxSize + c.fib + rec + hard + time;
       addCorrection(c, pv);
       c.idx = c.idx.map(i => i + off);
     }
@@ -283,6 +295,36 @@
     return out.slice(-(max || 180));
   }
 
+  /* Großes Bild: übergeordnete Zählung über die gesamte Historie und Rücklaufzonen des ganzen Impulses. */
+  function bigPicture(candles) {
+    if (!candles || candles.length < 400) return null;
+    let best = null;
+    for (const pct of [30, 25, 20]) {
+      const cs = findCounts(zigzag(candles, pct), { window: 400, max: 400 })
+        .filter(k => k.rules.every(r => r.ok) && k.minShare >= 0.01 && k.w[5].t - k.w.s.t >= 365 * 864e5);
+      for (const k of cs) if (!best || k.size > best.k.size * 1.05 || (k.size >= best.k.size * 0.95 && k.score > best.k.score)) best = { k, pct };
+      if (best) break;
+    }
+    if (!best) return null;
+    const k = best.k, d = k.dir, s = k.w.s.p, p5 = k.w[5].p, R = Math.abs(p5 - s);
+    const after = candles.filter(x => x.t > k.w[5].t);
+    const last = candles[candles.length - 1].c;
+    const deep = after.length ? (d === 1 ? Math.min(...after.map(x => x.l)) : Math.max(...after.map(x => x.h))) : last;
+    const zones = [0.382, 0.5, 0.618, 0.786].map(r => ({ r, label: pctTxt(r), p: p5 - d * r * R })).filter(z => z.p > 0);
+    const retr = Math.abs(p5 - deep) / R, retrNow = Math.abs(p5 - last) / R;
+    const md = t => { const x = new Date(t); return String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear(); };
+    const word = d === 1 ? 'Aufwärtsimpuls' : 'Abwärtsimpuls';
+    const z618 = zones.find(z => z.r === 0.618), z786 = zones.find(z => z.r === 0.786);
+    const where = retr < 0.382 ? 'noch flacher als üblich – die große Korrektur hat womöglich noch Raum'
+      : retr <= 0.786 ? 'in der typischen Zone für das Ende einer großen Korrektur'
+      : retr < 1 ? 'tiefer als üblich, aber noch kein Regelbruch' : 'über den Start hinaus – diese große Zählung ist hinfällig';
+    const text = 'Großer ' + word + ' von ' + fmt(s) + ' (' + md(k.w.s.t) + ') bis ' + fmt(p5) + ' (' + md(k.w[5].t) + '). '
+      + 'Danach erwartet die Theorie eine Korrektur des ganzen Impulses, typisch bis ' + (z618 ? fmt(z618.p) : '–') + ' (61,8 %) oder ' + (z786 ? fmt(z786.p) : '–') + ' (78,6 %). '
+      + 'Bisher weitester Rücklauf: ' + pctTxt(retr) + ' (' + fmt(deep) + ') – ' + where + '. Aktuell: ' + pctTxt(retrNow) + '.';
+    return { count: k, pct: best.pct, dir: d, zones, retr, retrNow, deep, text,
+      waves: ['s', 1, 2, 3, 4, 5].map(j => ({ n: j === 's' ? 'Start' : String(j), p: k.w[j].p, t: k.w[j].t })) };
+  }
+
   /* Welches Szenario ist aktiv? Liefert Haupt- und Alternativszenario mit Richtung, Text, Bedingung und Status. */
   function scenarioState(a, candles, pct, now) {
     const m = a && a.main;
@@ -332,5 +374,5 @@
     return res;
   }
 
-  g.EW = { version: 7, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 8, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
