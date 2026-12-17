@@ -149,7 +149,7 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 <div class="cw" id="cwD">
 <div class="h2r"><h2>Aktuelle Welle und Szenarien</h2></div>
 <div class="zoom" id="zD" role="group" aria-label="Zeitraum Detail-Chart">
-  <button type="button" data-z="30">1 M</button><button type="button" data-z="90">3 M</button><button type="button" data-z="180">6 M</button><button type="button" data-z="365">1 J</button><button type="button" data-z="auto">seit B</button>
+  <button type="button" data-z="30">1 M</button><button type="button" data-z="90">3 M</button><button type="button" data-z="180">6 M</button><button type="button" data-z="365">1 J</button><button type="button" data-z="auto" title="Ab Welle B">Standard</button>
   <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
 </div>
 <div class="legend">
@@ -164,7 +164,7 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 <div class="cw" id="cwW">
 <div class="h2r"><h2>Übersicht der Zählung</h2></div>
 <div class="zoom" id="zW" role="group" aria-label="Zeitraum Wochen-Chart">
-  <button type="button" data-z="730">2 J</button><button type="button" data-z="1825">5 J</button><button type="button" data-z="auto">Zählung</button><button type="button" data-z="all">alles</button>
+  <button type="button" data-z="730">2 J</button><button type="button" data-z="1825">5 J</button><button type="button" data-z="auto" title="Ganze Zählung">Standard</button><button type="button" data-z="all">alles</button>
   <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
 </div>
 <div class="chart sm"><canvas id="cW" role="img" aria-label="Wochenschlusskurse mit Wellen 1 bis 5 und A, B, C"></canvas></div>
@@ -186,8 +186,8 @@ tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js"></script>
-<script src="data.js"></script>
+<script src="elliott.js?v=6"></script>
+<script src="data.js?v=6"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -206,6 +206,8 @@ const REFRESH = 5 * 60 * 1000;
 $('sym').value = curSym;
 $('pct').value = store.get('ew-pct', '15');
 let zoomD = store.get('ew-zd', 'auto'), zoomW = store.get('ew-zw', 'auto');
+if (!['30', '90', '180', '365', 'auto'].includes(zoomD)) zoomD = 'auto';
+if (!['730', '1825', 'auto', 'all'].includes(zoomW)) zoomW = 'auto';
 const markZoom = () => {
   document.querySelectorAll('#zD [data-z]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === zoomD)));
   document.querySelectorAll('#zW [data-z]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === zoomW)));
@@ -299,8 +301,8 @@ function render(d) {
   $('last').textContent = fmt(last);
   const [h, ph] = headline(a);
   $('head').textContent = h; $('phase').textContent = ph;
-  renderOverview(d, pct, last);
-  renderHistory(d, h, pct, last);
+  try { renderOverview(d, pct, last); } catch (e) { $('ov').hidden = true; console.error(e); }
+  try { renderHistory(d, h, pct, last); } catch (e) { console.error(e); }
 
   const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Haupt'] : /Warn/.test(e) ? ['t-warn', 'Warnung'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
   const stTxt = s => {
@@ -473,7 +475,13 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (window.Chart) run(false);
+const APP_V = 6;
+const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
+if (!verOk) {
+  let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}
+  if (!tried) location.reload();
+  else { $('err').hidden = false; $('err').textContent = 'Die App-Dateien passen nicht zusammen (veraltete Kopie im Speicher). Bitte die App ganz schließen und neu öffnen.'; }
+} else if (window.Chart) run(false);
 else { $('err').hidden = false; $('err').textContent = 'Die Chart-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.'; }
 }
 </script>
