@@ -258,7 +258,7 @@
       rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, mid: n.mid, text });
       const seen = new Set();
       a.signals.map(s => s.p).concat(a.invalid.main != null ? [a.invalid.main] : []).forEach(p => {
-        const k = Math.round(p * 1e6) / 1e6; if (seen.has(k)) return; seen.add(k); cnt[k] = (cnt[k] || 0) + 1; });
+        const k = (+p).toPrecision(10); if (seen.has(k)) return; seen.add(k); cnt[k] = (cnt[k] || 0) + 1; });
     }
     const ok = rows.filter(r => r.ok), need = Math.ceil(pcts.length / 2);
     const near = { up: ok.filter(r => r.next === 1).length, down: ok.filter(r => r.next === -1).length, none: rows.length - ok.length,
@@ -268,5 +268,20 @@
     return { rows, near, mid, levels, total: pcts.length, last };
   }
 
-  g.EW = { zigzag, findCounts, analyze, overview, _nextOf: nextOf, fmt, pctTxt };
+  /* Stand eines Signals: aktuell erreicht? Am letzten abgeschlossenen Tag bestätigt? */
+  function sigState(s, candles, now) {
+    const DAY = 864e5, n = candles.length, L = candles[n - 1];
+    const open = L.t + DAY > (now == null ? Date.now() : now);
+    const C = open ? candles[n - 2] : L;
+    const beyond = v => (s.side === 'über' ? v > s.p : v < s.p);
+    return { open, now: beyond(L.c), closed: !!C && beyond(C.c), closedT: C ? C.t : null, closeAt: L.t + DAY };
+  }
+
+  /* Tagesverlauf: ein Eintrag pro Tag (der heutige wird überschrieben), höchstens max Einträge. */
+  function histAdd(list, e, max) {
+    const out = (list || []).filter(x => x && x.d !== e.d).concat([e]).sort((a, b) => (a.d < b.d ? -1 : 1));
+    return out.slice(-(max || 180));
+  }
+
+  g.EW = { zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

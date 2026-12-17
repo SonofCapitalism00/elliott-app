@@ -76,6 +76,26 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
 #ovT tr.cur td{background:var(--now)}
 .ovn{font-size:13px;color:var(--mut);margin-top:6px}
 .ov[hidden]{display:none}
+#ovT tbody tr{cursor:pointer}
+#ovT tbody tr:focus-visible{outline:3px solid var(--hi);outline-offset:-3px}
+.st{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-top:4px;background:var(--line)}
+.st.ok{background:var(--now);border:1px solid var(--hi)}
+.h2r{display:flex;align-items:center;gap:8px;margin:28px 0 10px}
+.h2r h2{margin:0}
+.q{height:28px;width:28px;padding:0;border-radius:50%;font-size:14px;font-weight:700;color:var(--mut);flex:none}
+.help{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+.help[hidden]{display:none}
+.zoom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.zoom button{height:36px;padding:0 10px;font-size:14px;border-radius:8px}
+.zoom button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zoom .sp{flex:1}
+.cw.full{position:fixed;inset:0;z-index:50;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column}
+.cw.full .chart{flex:1;height:auto;min-height:0}
+.cw.full .legend{display:none}
+body.lock{overflow:hidden}
+#hist td,#hist2 td{font-size:14px}
+tr.hm td{border-bottom:none;padding-bottom:2px}
+tr.hh td{color:var(--mut);font-size:13px;padding-top:0}
 .note{font-size:13px;color:var(--mut);margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:640px){.tile .v{font-size:17px}.price .v{font-size:38px}.chart{height:320px}.row{grid-template-columns:minmax(0,1fr) auto}.row .tx{grid-column:1/3;grid-row:2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -91,10 +111,12 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
     <label>Mindestbewegung<select id="pct">
       <option value="5">5 %</option><option value="8">8 %</option><option value="10">10 %</option><option value="12">12 %</option><option value="15" selected>15 %</option><option value="20">20 %</option><option value="25">25 %</option><option value="30">30 %</option>
     </select></label>
+    <button type="button" class="q" data-h="hPct" aria-expanded="false" aria-label="Was bedeutet Mindestbewegung?" style="height:44px;width:44px">?</button>
     <button type="submit" id="go">Laden</button>
   </form>
 </header>
 <div class="status" id="status">Lade Kurse …</div>
+<p class="help" id="hPct" hidden>Die Mindestbewegung legt fest, wie groß eine Kursbewegung sein muss, damit sie als eigene Welle zählt. Kleine Werte (5–10 %) zeigen viele kurze Wellen und reagieren schnell, große Werte (20–30 %) nur die großen Bewegungen. 15 % ist für BTC ein guter Standard. Kommen mehrere Einstellungen zum selben Bild, ist die Zählung eher belastbar.</p>
 <div class="err" id="err" hidden></div>
 
 <section class="price">
@@ -105,7 +127,8 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
 </section>
 
 <section class="ov" id="ov" hidden>
-  <h2>Gesamtbild aller Einstellungen</h2>
+  <div class="h2r"><h2>Gesamtbild aller Einstellungen</h2><button type="button" class="q" data-h="hOv" aria-expanded="false" aria-label="Erklärung Gesamtbild">?</button></div>
+  <p class="help" id="hOv" hidden>Die App zählt die Wellen mit allen acht Mindestbewegungen von 5 bis 30 %. „Nächste Welle“ ist die Richtung, die jede Zählung als Nächstes erwartet. „Danach“ ist die Richtung der übergeordneten Bewegung. „Unbestätigt“ heißt: Der letzte Wellenpunkt steht noch nicht fest, die Tabelle nennt den Kurs, ab dem er bestätigt wäre. Ein Tipp auf eine Zeile zeigt diese Einstellung unten im Detail.</p>
   <div class="ovg">
     <div class="tile"><div class="l">Nächste Welle</div><div class="v" id="ovNear"></div><div class="s" id="ovNearS"></div></div>
     <div class="tile"><div class="l">Danach</div><div class="v" id="ovMid"></div><div class="s" id="ovMidS"></div></div>
@@ -113,30 +136,51 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
   <div class="chips" id="ovLv"></div>
   <details>
     <summary id="ovSum">Alle Einstellungen im Einzelnen</summary>
+    <div class="ovn" style="margin:0 0 6px">Zeile antippen, um diese Einstellung unten anzuzeigen.</div>
     <table id="ovT"><thead><tr><th>Mindest&shy;bewegung</th><th>Stand der Zählung</th><th style="text-align:center">Nächste</th><th style="text-align:center">Danach</th></tr></thead><tbody></tbody></table>
   </details>
   <div class="ovn">Alle Einstellungen werten dieselben Kurse aus. „6 von 8“ ist daher keine Wahrscheinlichkeit, sondern zeigt, wie einheitlich das Bild ist. Die großen Einstellungen geben den Rahmen vor, die kleinen das Timing.</div>
 </section>
 
-<h2>Darauf achten</h2>
+<div class="h2r"><h2>Darauf achten</h2><button type="button" class="q" data-h="hSig" aria-expanded="false" aria-label="Erklärung Signale">?</button></div>
+<p class="help" id="hSig" hidden>Die Marken stammen aus der angezeigten Zählung. „Tagesschluss“ meint den Schlusskurs der Tageskerze. Er steht erst fest, wenn der Tag bei der Börse endet (<span id="closeAt">01:00 Uhr</span> deutscher Zeit). Bis dahin zeigt die App „aktuell erreicht – Tagesschluss steht aus“. Erst „Tagesschluss bestätigt“ zählt als Signal.</p>
 <div class="ladder" id="signals"></div>
 
-<h2>Aktuelle Welle und Szenarien</h2>
+<div class="cw" id="cwD">
+<div class="h2r"><h2>Aktuelle Welle und Szenarien</h2></div>
+<div class="zoom" id="zD" role="group" aria-label="Zeitraum Detail-Chart">
+  <button type="button" data-z="30">1 M</button><button type="button" data-z="90">3 M</button><button type="button" data-z="180">6 M</button><button type="button" data-z="365">1 J</button><button type="button" data-z="auto">seit B</button>
+  <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
+</div>
 <div class="legend">
   <span><i style="border-color:var(--price)"></i>Tagesschluss</span>
   <span><i style="border-top-style:dotted;border-color:var(--main)"></i>Hauptszenario</span>
   <span><i style="border-top-style:dashed;border-color:var(--alt)"></i>Alternative</span>
   <span><i style="border-top-style:dashed;border-color:var(--mut)"></i>Wichtige Kurse</span>
 </div>
-<div class="chart"><canvas id="cD" role="img" aria-label="Tagesschlusskurse seit Welle B mit Unterwellen, wichtigen Kursen und zwei schematischen Szenarien"></canvas></div>
+<div class="chart"><canvas id="cD" role="img" aria-label="Tagesschlusskurse mit Unterwellen, wichtigen Kursen und zwei schematischen Szenarien"></canvas></div>
+</div>
 
-<h2>Übersicht der Zählung</h2>
+<div class="cw" id="cwW">
+<div class="h2r"><h2>Übersicht der Zählung</h2></div>
+<div class="zoom" id="zW" role="group" aria-label="Zeitraum Wochen-Chart">
+  <button type="button" data-z="730">2 J</button><button type="button" data-z="1825">5 J</button><button type="button" data-z="auto">Zählung</button><button type="button" data-z="all">alles</button>
+  <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
+</div>
 <div class="chart sm"><canvas id="cW" role="img" aria-label="Wochenschlusskurse mit Wellen 1 bis 5 und A, B, C"></canvas></div>
+</div>
 
 <div class="cols">
   <section><h2>Wichtige Kurse</h2><table><thead><tr><th>Marke</th><th style="text-align:right">Kurs</th><th style="text-align:right">Abstand</th></tr></thead><tbody id="fibs"></tbody></table></section>
-  <section><h2>Regelprüfung</h2><div id="rules"></div><div class="status" id="counts"></div></section>
+  <section><div class="h2r"><h2>Regelprüfung</h2><button type="button" class="q" data-h="hRule" aria-expanded="false" aria-label="Erklärung Regelprüfung">?</button></div>
+    <p class="help" id="hRule" hidden>Drei harte Elliott-Regeln: Welle 2 läuft nicht über den Start von Welle 1 hinaus, Welle 3 ist nie die kürzeste, Welle 4 überlappt Welle 1 nicht. Grün = erfüllt, Gelb = nur knapp erfüllt, Rot = verletzt. Ist eine Regel verletzt, ist die Zählung nur eine Näherung.</p>
+    <div id="rules"></div><div class="status" id="counts"></div></section>
 </div>
+
+<div class="h2r"><h2>Verlauf</h2><button type="button" class="q" data-h="hHist" aria-expanded="false" aria-label="Erklärung Verlauf">?</button></div>
+<p class="help" id="hHist" hidden>Die App merkt sich einmal pro Tag Kurs, Gesamtbild und Einschätzung, gespeichert nur auf diesem Gerät. So sehen Sie nach einigen Wochen, wie oft die Einschätzung gewechselt hat und was danach passiert ist. Der heutige Eintrag wird bis Tagesende laufend aktualisiert.</p>
+<table id="hist"><thead><tr><th>Datum</th><th style="text-align:right">Kurs</th><th style="text-align:center">Nächste</th><th style="text-align:center">Danach</th></tr></thead><tbody></tbody></table>
+<details id="histMore" hidden><summary>Ältere Einträge</summary><table><tbody id="hist2"></tbody></table></details>
 
 <p class="note">Automatische Interpretation nach der Elliott-Wellen-Methode auf Basis von Tageskerzen. Wellenzählungen sind mehrdeutig; die Alternative ist ebenso möglich. Wellenpunkte sitzen auf dem Tagesschluss, die Zahl daneben nennt das Tageshoch bzw. -tief. Szenario-Linien rechts von „heute“ sind schematisch, ihre Zeitachse ist frei gewählt. Keine Anlageberatung und keine Kauf- oder Verkaufsempfehlung.</p>
 </main>
@@ -161,6 +205,34 @@ const REFRESH = 5 * 60 * 1000;
 
 $('sym').value = curSym;
 $('pct').value = store.get('ew-pct', '15');
+let zoomD = store.get('ew-zd', 'auto'), zoomW = store.get('ew-zw', 'auto');
+const markZoom = () => {
+  document.querySelectorAll('#zD [data-z]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === zoomD)));
+  document.querySelectorAll('#zW [data-z]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === zoomW)));
+};
+markZoom();
+document.querySelectorAll('.zoom [data-z]').forEach(b => b.addEventListener('click', () => {
+  if (b.closest('#zD')) { zoomD = b.dataset.z; store.set('ew-zd', zoomD); } else { zoomW = b.dataset.z; store.set('ew-zw', zoomW); }
+  markZoom(); if (lastData) draw(lastData, lastData.a);
+}));
+document.querySelectorAll('.fs').forEach(b => b.addEventListener('click', () => {
+  const cw = b.closest('.cw'), on = !cw.classList.contains('full');
+  document.querySelectorAll('.cw.full').forEach(x => { x.classList.remove('full'); x.querySelector('.fs').setAttribute('aria-pressed', 'false'); x.querySelector('.fs').textContent = '⤢ Vollbild'; });
+  cw.classList.toggle('full', on); document.body.classList.toggle('lock', on);
+  b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✕ Schließen' : '⤢ Vollbild';
+  if (on && screen.orientation && screen.orientation.lock && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {});
+  } else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (lastData) setTimeout(() => draw(lastData, lastData.a), 60);
+}));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const f = document.querySelector('.cw.full .fs'); if (f) f.click(); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { const f = document.querySelector('.cw.full .fs'); if (f) f.click(); } });
+document.querySelectorAll('.q').forEach(b => b.addEventListener('click', () => {
+  const h = $(b.dataset.h), open = h.hidden; h.hidden = !open; b.setAttribute('aria-expanded', String(open));
+}));
+const pickPct = tr => { if (!tr || !tr.dataset.pct) return; $('pct').value = tr.dataset.pct; store.set('ew-pct', tr.dataset.pct); if (lastData) render(lastData); $('signals').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('ovT').addEventListener('click', e => pickPct(e.target.closest('tr')));
+$('ovT').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPct(e.target.closest('tr')); } });
 
 $('f').addEventListener('submit', e => { e.preventDefault(); run(true); });
 $('pct').addEventListener('change', () => { store.set('ew-pct', $('pct').value); if (lastData) render(lastData); });
@@ -191,7 +263,10 @@ async function run(user) {
 
 function status(d) {
   const t = new Date(d.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  $('status').textContent = d.source + ' · ' + d.pair + ' · Stand ' + t + ' Uhr · alle 5 Min. neu';
+  const L = d.candles[d.candles.length - 1], closeAt = new Date(L.t + 864e5).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('closeAt').textContent = closeAt + ' Uhr';
+  if (d.stale) $('status').textContent = 'Keine Verbindung – gespeicherte Kurse (' + d.source + ' · ' + d.pair + ', letzter Tag ' + dstr(L.t) + ')';
+  else $('status').textContent = d.source + ' · ' + d.pair + ' · Stand ' + t + ' Uhr · alle 5 Min. neu · heutige Kerze schließt ' + closeAt + ' Uhr';
 }
 
 function headline(a) {
@@ -225,9 +300,16 @@ function render(d) {
   const [h, ph] = headline(a);
   $('head').textContent = h; $('phase').textContent = ph;
   renderOverview(d, pct, last);
+  renderHistory(d, h, pct, last);
 
   const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Haupt'] : /Warn/.test(e) ? ['t-warn', 'Warnung'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
-  const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s.effect); return '<div class="row"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
+  const stTxt = s => {
+    const st = EW.sigState(s, d.candles), isClose = /^Tagesschluss/.test(s.text);
+    if (st.closed) return '<br><span class="st ok">' + (isClose ? 'Tagesschluss bestätigt' : 'erreicht') + ' (' + dstr(st.closedT) + ')</span>';
+    if (st.now) return '<br><span class="st">' + (isClose && st.open ? 'aktuell erreicht – Tagesschluss steht aus' : 'aktuell erreicht') + '</span>';
+    return '';
+  };
+  const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s.effect); return '<div class="row"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + stTxt(s) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
   if (rows.length) rows.push({ p: last, html: '<div class="row now"><div class="lv">' + esc(fmt(last)) + '</div><div class="tx">aktueller Kurs</div><div class="ds">jetzt</div></div>' });
   rows.sort((x, y) => y.p - x.p);
   $('signals').innerHTML = rows.length ? rows.map(r => r.html).join('') : '<div class="row"><div class="tx">Keine Signale ableitbar.</div></div>';
@@ -276,21 +358,41 @@ function renderOverview(d, pct, last) {
   chips.sort((x, y) => y.p - x.p);
   $('ovLv').innerHTML = chips.length ? '<span class="k">Gemeinsame Marken:</span>' + chips.map(c => c.html).join('') : '';
   const ar = v => v == null ? '–' : (v === 1 ? '▲' : '▼');
-  $('ovT').tBodies[0].innerHTML = o.rows.map(r => '<tr' + (r.pct === pct ? ' class="cur"' : '') + '><td>' + r.pct + ' %' + (r.pct === pct ? '<br><small>angezeigt</small>' : '') + '</td><td>' + esc(r.text) + (r.ok && !r.valid ? ' (Regel verletzt)' : '') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.next).slice(2) : 'keine') + '">' + (r.ok ? ar(r.next) : '–') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.mid).slice(2) : 'keine') + '">' + (r.ok ? ar(r.mid) : '–') + '</td></tr>').join('');
+  $('ovT').tBodies[0].innerHTML = o.rows.map(r => '<tr tabindex="0" data-pct="' + r.pct + '"' + (r.pct === pct ? ' class="cur" aria-current="true"' : '') + '><td>' + r.pct + ' %' + (r.pct === pct ? '<br><small>angezeigt</small>' : '') + '</td><td>' + esc(r.text) + (r.ok && !r.valid ? ' (Regel verletzt)' : '') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.next).slice(2) : 'keine') + '">' + (r.ok ? ar(r.next) : '–') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.mid).slice(2) : 'keine') + '">' + (r.ok ? ar(r.mid) : '–') + '</td></tr>').join('');
+}
+
+function renderHistory(d, head, pct, last) {
+  const k = 'ew-h-' + d.sym;
+  let list = []; try { list = JSON.parse(store.get(k, '[]')) || []; } catch {}
+  const o = d.ov;
+  if (!d.stale && o && o.near.up + o.near.down) {
+    const now = new Date(), day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    list = EW.histAdd(list, { d: day, p: last, nu: o.near.up, nd: o.near.down, mu: o.mid.up, md: o.mid.down, h: head, pct });
+    store.set(k, JSON.stringify(list));
+  }
+  const dd = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4);
+  const lean = (u, n) => (u > n ? '▲ ' : u < n ? '▼ ' : '') + u + ':' + n;
+  const row = e => '<tr class="hm"><td>' + esc(dd(e.d)) + '</td><td class="n">' + esc(fmt(e.p)) + '</td><td style="text-align:center">' + esc(lean(e.nu, e.nd)) + '</td><td style="text-align:center">' + esc(lean(e.mu, e.md)) + '</td></tr><tr class="hh"><td colspan="4">' + esc(e.h) + ' <small>(' + e.pct + ' %)</small></td></tr>';
+  const rev = list.slice().reverse();
+  $('hist').tBodies[0].innerHTML = rev.length ? rev.slice(0, 14).map(row).join('') : '<tr><td colspan="4">Noch keine Einträge.</td></tr>';
+  $('histMore').hidden = rev.length <= 14;
+  $('hist2').innerHTML = rev.slice(14).map(row).join('');
 }
 
 function draw(d, a) {
   charts.forEach(c => c.destroy()); charts = [];
   const ink = css('--ink'), mut = css('--mut'), line = css('--line'), price = css('--price'), cMain = css('--main'), cAlt = css('--alt'), bg = css('--bg'), card = css('--card');
-  const m = a.main, C = d.candles, DAY = 864e5, narrow = innerWidth < 640;
-  const startT = m && m.w.B ? m.w.B.t - 30 * DAY : C[Math.max(0, C.length - 120)].t;
+  const m = a.main, C = d.candles, DAY = 864e5, lastT = C[C.length - 1].t;
+  const fullD = $('cwD').classList.contains('full'), fullW = $('cwW').classList.contains('full');
+  const narrow = innerWidth < 640 && !fullD;
+  const startT = zoomD === 'auto' ? (m && m.w.B ? m.w.B.t - 30 * DAY : C[Math.max(0, C.length - 120)].t) : lastT - (+zoomD) * DAY;
   const D = C.filter(x => x.t >= startT);
   const lab = D.map(x => x.t);
-  const futureN = a.scenarios ? 45 : 0, nowI = D.length - 1;
+  const futureN = a.scenarios ? Math.min(45, Math.max(12, Math.round(D.length * 0.35))) : 0, nowI = D.length - 1;
   for (let k = 1; k <= futureN; k++) lab.push(D[nowI].t + k * DAY);
   const close = lab.map((t, i) => i < D.length ? D[i].c : null);
   const path = pts => { const arr = lab.map(() => null); if (!pts) return arr; const n = pts.length - 1; pts.forEach((p, k) => { arr[nowI + Math.round(k * futureN / n)] = p.p; }); return arr; };
-  const idxOf = (labels, t) => { let i = labels.findIndex(x => Math.abs(x - t) < DAY * 0.6); if (i < 0) i = labels.findIndex(x => x >= t); return i; };
+  const idxOf = (labels, t) => { if (t < labels[0] - DAY * 0.6) return -1; let i = labels.findIndex(x => Math.abs(x - t) < DAY * 0.6); if (i < 0) i = labels.findIndex(x => x >= t); return i; };
 
   const pivs = [];
   if (m && m.w.B) pivs.push({ t: m.w.B.t, id: 'B', p: m.w.B.p, up: m.w.B.type === 'H' });
@@ -299,30 +401,30 @@ function draw(d, a) {
 
   const levels = [];
   const r38 = a.fibs.find(f => f.label === '38,2 % von C');
-  if (r38) levels.push([r38.p, 'Erholung 38,2 % von C', mut]);
-  if (a.invalid.alt != null) levels.push([a.invalid.alt, 'Alternative unwahrscheinlich', cAlt]);
-  if (a.invalid.main != null) levels.push([a.invalid.main, 'Hauptszenario ungültig', cMain]);
-  if (a.scenarios) levels.push([a.scenarios.altTarget, 'Ziel Alternative', cAlt]);
+  if (r38) levels.push([r38.p, narrow ? '38,2 % v. C' : 'Erholung 38,2 % von C', mut]);
+  if (a.invalid.alt != null) levels.push([a.invalid.alt, narrow ? 'Alt. unwahrsch.' : 'Alternative unwahrscheinlich', cAlt]);
+  if (a.invalid.main != null) levels.push([a.invalid.main, narrow ? 'Haupt ungültig' : 'Hauptszenario ungültig', cMain]);
+  if (a.scenarios) levels.push([a.scenarios.altTarget, narrow ? 'Ziel Alt.' : 'Ziel Alternative', cAlt]);
   const ys = close.filter(v => v != null).concat(levels.map(l => l[0])).concat(a.scenarios ? a.scenarios.main.concat(a.scenarios.alt).map(p => p.p) : []);
   const ymin = Math.min(...ys), ymax = Math.max(...ys), pad = (ymax - ymin) * 0.1;
 
   const boxes = [];
   const free = (x0, y0, w, h) => !boxes.some(b => x0 < b.x + b.w && x0 + w > b.x && y0 < b.y + b.h && y0 + h > b.y);
-  const pivPlugin = (list, labels) => ({ id: 'piv', afterDatasetsDraw(c) {
+  const pivPlugin = (list, labels, compact) => ({ id: 'piv', afterDatasetsDraw(c) {
     const x = c.ctx, sx = c.scales.x, sy = c.scales.y, ar = c.chartArea; x.save();
     list.forEach(p => { if (p.i < 0) return;
       const px = sx.getPixelForValue(p.i), py = sy.getPixelForValue(p.y);
       x.fillStyle = price; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill(); x.strokeStyle = bg; x.lineWidth = 2; x.stroke();
       x.font = '700 13px Manrope, sans-serif'; const w1 = x.measureText(p.id).width;
-      x.font = '11px Manrope, sans-serif'; const w2 = x.measureText(fmt(p.p)).width;
-      const w = Math.max(w1, w2) + 6, h = 28;
+      x.font = '11px Manrope, sans-serif'; const w2 = compact ? 0 : x.measureText(fmt(p.p)).width;
+      const w = Math.max(w1, w2) + 6, h = compact ? 15 : 28;
       const cx = Math.min(Math.max(px, ar.left + w / 2), ar.right - w / 2);
       const tries = p.up ? [-h - 8, -h - 24, 8, -h - 40] : [8, 24, -h - 8, 40];
       let top = null; for (const dy of tries) { const y0 = py + dy; if (y0 >= ar.top - 14 && y0 + h <= ar.bottom + 4 && free(cx - w / 2, y0, w, h)) { top = y0; break; } }
       if (top == null) { top = py + (p.up ? -20 : 6); x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.textAlign = 'center'; x.fillText(p.id, cx, top + 12); boxes.push({ x: cx - w1 / 2, y: top, w: w1, h: 14 }); return; }
       boxes.push({ x: cx - w / 2, y: top, w, h });
       x.textAlign = 'center'; x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.fillText(p.id, cx, top + 12);
-      x.font = '11px Manrope, sans-serif'; x.fillStyle = mut; x.fillText(fmt(p.p), cx, top + 25); });
+      if (!compact) { x.font = '11px Manrope, sans-serif'; x.fillStyle = mut; x.fillText(fmt(p.p), cx, top + 25); } });
     x.restore(); } });
   const lvlPlugin = { id: 'lvl', beforeDatasetsDraw(c) {
     const x = c.ctx, sy = c.scales.y, ar = c.chartArea; x.save(); x.lineWidth = 1.3; x.font = '600 11px Manrope, sans-serif';
@@ -353,19 +455,20 @@ function draw(d, a) {
     { label: 'Schluss', data: close, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 },
     { label: 'Hauptszenario', data: path(a.scenarios && a.scenarios.main), borderColor: cMain, borderDash: [2, 3], borderWidth: 2, pointRadius: 3, pointBackgroundColor: cMain, spanGaps: true, tension: 0 },
     { label: 'Alternative', data: path(a.scenarios && a.scenarios.alt), borderColor: cAlt, borderDash: [10, 5], borderWidth: 2, pointRadius: 3, pointBackgroundColor: cAlt, spanGaps: true, tension: 0 }
-  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(ymin - pad, ymax + pad) } }), plugins: [futPlugin, lvlPlugin, { id: 'reset', beforeDraw() { boxes.length = 0; } }, pivPlugin(pivs, lab)] }));
+  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(ymin - pad, ymax + pad) } }), plugins: [futPlugin, lvlPlugin, { id: 'reset', beforeDraw() { boxes.length = 0; } }, pivPlugin(pivs, lab, narrow)] }));
 
   const wk = []; for (const x of C) { const k = Math.floor((x.t / DAY + 3) / 7); if (!wk.length || wk[wk.length - 1].k !== k) wk.push({ k, t: x.t, c: x.c }); else wk[wk.length - 1].c = x.c; }
-  const ws = m ? m.w.s.t - 60 * DAY : C[0].t;
+  const ws = zoomW === 'all' ? C[0].t : zoomW === 'auto' ? (m ? m.w.s.t - 60 * DAY : C[0].t) : lastT - (+zoomW) * DAY;
   const W = wk.filter(x => x.t >= ws), wl = W.map(x => x.t);
   const wp = [];
   if (m) ['s', 1, 2, 3, 4, 5, 'A', 'B', 'C'].forEach(j => { const p = m.w[j]; if (p) wp.push({ t: p.t, id: j === 's' ? 'Start' : String(j), p: p.p, up: p.type === 'H' }); });
   wp.forEach(p => { const i = wl.findIndex((t, k) => t <= p.t && (k === wl.length - 1 || wl[k + 1] > p.t)); p.i = i; p.y = i >= 0 ? W[i].c : p.p; });
+  const wCompact = innerWidth < 640 && !fullW;
   const wy = W.map(x => x.c), wmin = Math.min(...wy), wmax = Math.max(...wy), wpad = (wmax - wmin) * 0.15;
   const boxesW = [];
   charts.push(new Chart($('cW'), { type: 'line', data: { labels: wl, datasets: [{ label: 'Wochenschluss', data: wy, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 }] },
     options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(wl), y: yAxis(Math.max(0, wmin - wpad), wmax + wpad) } }),
-    plugins: [{ id: 'resetW', beforeDraw() { boxes.length = 0; } }, pivPlugin(wp, wl)] }));
+    plugins: [{ id: 'resetW', beforeDraw() { boxes.length = 0; } }, pivPlugin(wp, wl, wCompact)] }));
   void boxesW;
 }
 
