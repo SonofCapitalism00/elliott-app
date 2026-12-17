@@ -58,8 +58,26 @@ tr.near td{background:var(--now);font-weight:600}
 .rule{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.ovg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border-radius:12px;padding:10px 12px}
+.tile .l{font-size:13px;color:var(--mut);font-weight:600}
+.tile .v{font-size:20px;font-weight:700;line-height:1.25}
+.tile .s{font-size:13px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:14px}
+.chips .k{font-size:13px;color:var(--mut);font-weight:600;margin-right:2px}
+.chip{background:var(--card);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.chip small{color:var(--mut);font-size:12px}
+.chip.now{background:var(--now);border:1px solid var(--hi);font-weight:600}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radius:6px}
+#ovT td{font-size:14px;vertical-align:top}
+#ovT td.ar{text-align:center;white-space:nowrap}
+#ovT tr.cur td{background:var(--now)}
+.ovn{font-size:13px;color:var(--mut);margin-top:6px}
+.ov[hidden]{display:none}
 .note{font-size:13px;color:var(--mut);margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
-@media(max-width:640px){.price .v{font-size:38px}.chart{height:320px}.row{grid-template-columns:minmax(0,1fr) auto}.row .tx{grid-column:1/3;grid-row:2}}
+@media(max-width:640px){.tile .v{font-size:17px}.price .v{font-size:38px}.chart{height:320px}.row{grid-template-columns:minmax(0,1fr) auto}.row .tx{grid-column:1/3;grid-row:2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -84,6 +102,20 @@ tr.near td{background:var(--now);font-weight:600}
   <div class="v" id="last">–</div>
   <div class="h" id="head">Die Analyse erscheint, sobald die Kurse geladen sind.</div>
   <div class="d" id="phase"></div>
+</section>
+
+<section class="ov" id="ov" hidden>
+  <h2>Gesamtbild aller Einstellungen</h2>
+  <div class="ovg">
+    <div class="tile"><div class="l">Nächste Welle</div><div class="v" id="ovNear"></div><div class="s" id="ovNearS"></div></div>
+    <div class="tile"><div class="l">Danach</div><div class="v" id="ovMid"></div><div class="s" id="ovMidS"></div></div>
+  </div>
+  <div class="chips" id="ovLv"></div>
+  <details>
+    <summary id="ovSum">Alle Einstellungen im Einzelnen</summary>
+    <table id="ovT"><thead><tr><th>Mindest&shy;bewegung</th><th>Stand der Zählung</th><th style="text-align:center">Nächste</th><th style="text-align:center">Danach</th></tr></thead><tbody></tbody></table>
+  </details>
+  <div class="ovn">Alle Einstellungen werten dieselben Kurse aus. „6 von 8“ ist daher keine Wahrscheinlichkeit, sondern zeigt, wie einheitlich das Bild ist. Die großen Einstellungen geben den Rahmen vor, die kleinen das Timing.</div>
 </section>
 
 <h2>Darauf achten</h2>
@@ -192,6 +224,7 @@ function render(d) {
   $('last').textContent = fmt(last);
   const [h, ph] = headline(a);
   $('head').textContent = h; $('phase').textContent = ph;
+  renderOverview(d, pct, last);
 
   const tagOf = e => /Hauptszenario/.test(e) ? ['t-main', 'Haupt'] : /Warn/.test(e) ? ['t-warn', 'Warnung'] : /Alternative/.test(e) ? ['t-alt', 'Alternative'] : ['t-sig', 'Signal'];
   const rows = a.signals.map(s => ({ p: s.p, html: (() => { const [c, t] = tagOf(s.effect); return '<div class="row"><div class="lv">' + esc(fmt(s.p)) + '</div><div class="tx"><span class="tag ' + c + '">' + t + '</span><b>' + esc(s.text) + '</b> – ' + esc(s.effect) + '</div><div class="ds">' + esc(pc(s.dist)) + '</div></div>'; })() }));
@@ -220,6 +253,30 @@ function render(d) {
   $('counts').textContent = m ? 'Hauptzählung ' + desc(m) + (a.alt ? ' | Alternative ' + desc(a.alt) : '') + ' | ' + a.validCount + ' Zählungen erfüllen alle Regeln (Auswahl der besten ' + a.counts.length + ').' : '';
 
   draw(d, a);
+}
+
+function renderOverview(d, pct, last) {
+  const o = d.ov || (d.ov = EW.overview(d.candles));
+  const n = o.near.up + o.near.down;
+  if (!n) { $('ov').hidden = true; return; }
+  $('ov').hidden = false;
+  const arrow = v => v === 1 ? '▲ aufwärts' : '▼ abwärts';
+  const sum = (up, down) => {
+    const t = Math.max(up, down), dir = up >= down ? 1 : -1;
+    return up === down ? 'uneinheitlich' : (t >= Math.ceil(n * 2 / 3) ? 'überwiegend ' : 'eher ') + arrow(dir).slice(2);
+  };
+  const lead = (up, down) => up === down ? '' : (up > down ? '▲ ' : '▼ ');
+  $('ovNear').textContent = lead(o.near.up, o.near.down) + sum(o.near.up, o.near.down);
+  const unc = o.near.up >= o.near.down ? o.near.upUnconf : o.near.downUnconf;
+  $('ovNearS').textContent = o.near.up + ' auf / ' + o.near.down + ' ab von ' + o.total + (unc ? ' · ' + unc + ' davon unbestätigt' : '');
+  $('ovMid').textContent = lead(o.mid.up, o.mid.down) + sum(o.mid.up, o.mid.down);
+  $('ovMidS').textContent = o.mid.up + ' auf / ' + o.mid.down + ' ab von ' + o.total;
+  const chips = o.levels.map(l => ({ p: l.p, html: '<span class="chip">' + esc(fmt(l.p)) + ' <small>' + l.n + ' von ' + o.total + '</small></span>' }));
+  if (chips.length) chips.push({ p: last, html: '<span class="chip now">' + esc(fmt(last)) + ' <small>jetzt</small></span>' });
+  chips.sort((x, y) => y.p - x.p);
+  $('ovLv').innerHTML = chips.length ? '<span class="k">Gemeinsame Marken:</span>' + chips.map(c => c.html).join('') : '';
+  const ar = v => v == null ? '–' : (v === 1 ? '▲' : '▼');
+  $('ovT').tBodies[0].innerHTML = o.rows.map(r => '<tr' + (r.pct === pct ? ' class="cur"' : '') + '><td>' + r.pct + ' %' + (r.pct === pct ? '<br><small>angezeigt</small>' : '') + '</td><td>' + esc(r.text) + (r.ok && !r.valid ? ' (Regel verletzt)' : '') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.next).slice(2) : 'keine') + '">' + (r.ok ? ar(r.next) : '–') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.mid).slice(2) : 'keine') + '">' + (r.ok ? ar(r.mid) : '–') + '</td></tr>').join('');
 }
 
 function draw(d, a) {

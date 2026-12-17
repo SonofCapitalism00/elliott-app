@@ -232,5 +232,41 @@
     if (m) res.invalid.main = m.phase === 'impulse' ? m.w[4].p : (m.w.A ? m.w[5].p : null);
   }
 
-  g.EW = { zigzag, findCounts, analyze, fmt, pctTxt };
+  /* Welche Welle folgt auf den letzten Zählpunkt, und wohin geht es danach (+1 auf, -1 ab)? */
+  function nextOf(key, d) {
+    if (key === 'C') return { next: d, mid: d, name: 'neuer Impuls' };
+    if (key === 'B') return { next: -d, mid: d, name: 'Welle C' };
+    if (key === 'A') return { next: d, mid: -d, name: 'Welle B' };
+    return { next: -d, mid: -d, name: 'Korrektur A' };
+  }
+
+  /* Gesamtbild über mehrere Mindestbewegungen. */
+  function overview(candles, pcts) {
+    pcts = pcts || [5, 8, 10, 12, 15, 20, 25, 30];
+    const rows = [], cnt = {}, ri = d => (d === 1 ? 'aufwärts' : 'abwärts');
+    const last = candles && candles.length ? candles[candles.length - 1].c : null;
+    for (const pct of pcts) {
+      const a = analyze(candles, pct), m = a.main;
+      if (!m) { rows.push({ pct, ok: false, text: 'keine Zählung' }); continue; }
+      const key = m.w.C ? 'C' : m.w.B ? 'B' : m.w.A ? 'A' : '5', pt = m.w[key], f = pct / 100;
+      const n = nextOf(key, m.dir), prov = !!pt.prov;
+      const confirm = prov ? (pt.type === 'H' ? pt.p * (1 - f) : pt.p * (1 + f)) : null;
+      const wn = key === '5' ? 'Welle 5' : 'Welle ' + key;
+      const text = prov
+        ? wn + ' evtl. bei ' + fmt(pt.p) + ' beendet (bestätigt ' + (pt.type === 'H' ? 'unter ' : 'über ') + fmt(confirm) + ') – dann ' + n.name + ' ' + ri(n.next)
+        : wn + ' bei ' + fmt(pt.p) + ' abgeschlossen – ' + n.name + ' ' + ri(n.next) + ' läuft';
+      rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, mid: n.mid, text });
+      const seen = new Set();
+      a.signals.map(s => s.p).concat(a.invalid.main != null ? [a.invalid.main] : []).forEach(p => {
+        const k = Math.round(p * 1e6) / 1e6; if (seen.has(k)) return; seen.add(k); cnt[k] = (cnt[k] || 0) + 1; });
+    }
+    const ok = rows.filter(r => r.ok), need = Math.ceil(pcts.length / 2);
+    const near = { up: ok.filter(r => r.next === 1).length, down: ok.filter(r => r.next === -1).length, none: rows.length - ok.length,
+      upUnconf: ok.filter(r => r.next === 1 && r.prov).length, downUnconf: ok.filter(r => r.next === -1 && r.prov).length };
+    const mid = { up: ok.filter(r => r.mid === 1).length, down: ok.filter(r => r.mid === -1).length };
+    const levels = Object.keys(cnt).map(k => ({ p: +k, n: cnt[k] })).filter(l => l.n >= need && l.p > 0).sort((x, y) => y.p - x.p);
+    return { rows, near, mid, levels, total: pcts.length, last };
+  }
+
+  g.EW = { zigzag, findCounts, analyze, overview, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
