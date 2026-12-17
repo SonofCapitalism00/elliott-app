@@ -374,5 +374,20 @@
     return res;
   }
 
-  g.EW = { version: 8, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  /* Richtung je Zeiteinheit: Tag = Hauptszenario der aktuellen Zählung, Woche = eine Ebene höher (Großes Bild). */
+  function tfDirs(sc, b) {
+    const ls = x => (x === 1 ? 'Long' : 'Short');
+    let day = null, week = null;
+    if (sc) day = sc.active === 'main'
+      ? { dir: sc.main.dir, sub: sc.main.text.slice(2) }
+      : { dir: null, sub: 'Hauptszenario nicht aktiv – Alternative aktiv (' + ls(sc.alt.dir) + ')' };
+    if (b) {
+      const imp = fmt(b.waves[0].p) + ' → ' + fmt(b.waves[5].p);
+      week = b.retr >= 1 ? { dir: null, sub: 'Große Zählung ' + imp + ' hinfällig' }
+        : { dir: -b.dir, sub: 'Korrektur des großen Impulses ' + imp + (b.retr < 0.382 ? ' · Rücklauf bisher flach' : ' · übliche Endzone erreicht, Ende möglich') };
+    }
+    return { day, week };
+  }
+
+  g.EW = { version: 9, tfDirs, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
