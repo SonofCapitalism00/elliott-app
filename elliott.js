@@ -448,7 +448,7 @@
     res.names = { cur: W.cur, curS: is5 ? 'Impuls' : String(key), next: W.nxt ? (is5 ? 'die Korrektur' : W.nxt) : 'ein ' + nNew,
       nextS: W.nxt ? (is5 ? 'Korrektur' : W.nxt.split(' ').pop()) : nNew, ext, beyond };
     res.names.nextD = res.names.next + (W.nxt ? ' ' + ri(nx) : '');
-    res.main.text = ar(nx) + nxName + ': ' + W.curN + ' bei ' + fmt(pt.p) + ' beendet';
+    res.main.text = ar(nx) + W.curN + ' bei ' + fmt(pt.p) + ' beendet – als Nächstes ' + nxName;
     res.main.cond = 'gilt, solange kein neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ' entsteht';
     res.alt.text = ar(-nx) + curW + ' läuft weiter (neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ')';
     res.alt.cond = 'wird aktiv bei neuem ' + ext + ' ' + beyond + ' ' + fmt(pt.p);
@@ -534,7 +534,7 @@
     const pv = zigzag(seg, b.pct).filter(x => x.t > P5.t);
     const topT = d === 1 ? 'H' : 'L', tops = pv.filter(x => x.type === topT), bots = pv.filter(x => x.type !== topT);
     const cdir = -d; /* Richtung der großen Korrektur */
-    if (!bots.length) return out(cdir, 'Korrektur des großen Impulses ' + imp + ' beginnt (' + zone + ') – als Nächstes große Welle A ' + ri(cdir), 'Große Korrektur beginnt');
+    if (!bots.length) return out(cdir, 'Korrektur des großen Impulses ' + imp + ' beginnt (' + zone + ') – als Nächstes große Welle A ' + ri(cdir), 'Große Korrektur ' + arr(cdir) + ' beginnt');
     const Cp = bots.reduce((m, x) => (q(x.p) < q(m.p) ? x : m));
     /* Ist die ganze Bewegung seit dem großen Extrem selbst fünfteilig, ist sie erst Welle A der großen Korrektur. */
     const deep = seg.reduce((m, x) => { const p = d === 1 ? x.l : x.h; return !m || q(p) < q(m.p) ? { p, t: x.t } : m; }, null);
@@ -544,31 +544,34 @@
           && Math.abs(m.w[5].p - deep.p) / deep.p < 0.01)) continue;
       const A = deep, aTxt = mv(cdir) + ' ' + fmt(P5.p) + ' → ' + fmt(A.p) + ' ist fünfteilig = große Welle A (' + zone + ')';
       const Bx = extAfter(A.t, d);
+      const bT0 = Bx == null ? null : seg.find(x => (d === 1 ? x.h : x.l) === Bx && x.t > A.t);
       if (Bx == null || moved(A.p, Bx) < cf) {
         const cA = A.p * (1 + d * cf);
         return out(null, aTxt + ' – noch unbestätigt, ob sie beendet ist', 'Große Welle A evtl. beendet – noch unbestätigt',
-          [T(d, 'ab Kurs ' + ov(d), cA), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), A.p)], { big: 'A' });
+          [T(d, 'ab Kurs ' + ov(d), cA), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), A.p)], { big: 'A', pts: { A: { p: A.p, t: A.t, prov: true } } });
       }
       const retrB = Math.abs(Bx - A.p) / Math.abs(A.p - P5.p);
-      const bT = seg.find(x => (d === 1 ? x.h : x.l) === Bx && x.t > A.t), back = bT ? extAfter(bT.t, cdir) : null;
+      const ptsAB = prov => Object.assign({ A: { p: A.p, t: A.t } }, bT0 ? { B: { p: Bx, t: bT0.t, prov } } : {});
+      const bT = bT0, back = bT ? extAfter(bT.t, cdir) : null;
       if (retrB >= 0.236 && back != null && moved(Bx, back) >= cf)
         return out(cdir, aTxt + '; große Gegenbewegung B evtl. bei ' + fmt(Bx) + ' beendet (' + pctTxt(retrB) + ' von A) – als Nächstes große Welle C ' + ri(cdir),
-          'Große Welle B evtl. beendet – als Nächstes große Welle C ' + arr(cdir), [T(d, 'bei neuem ' + extN(d) + ' ' + ov(d), Bx)], { big: 'B' });
+          'Große Welle B evtl. beendet – als Nächstes große Welle C ' + arr(cdir), [T(d, 'bei neuem ' + extN(d) + ' ' + ov(d), Bx)], { big: 'B', pts: ptsAB(false) });
       const cB = Bx * (1 + cdir * cf);
       return out(d, aTxt + '; große Gegenbewegung B ' + ri(d) + ' läuft (bisher bis ' + fmt(Bx) + ', ' + pctTxt(retrB) + ' von A) – danach große Welle C ' + ri(cdir),
-        'Große Gegenbewegung B ' + arr(d) + ' läuft – danach große Welle C ' + arr(cdir), [T(null, 'ab Kurs ' + ov(cdir), cB), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), A.p)], { big: 'Bx' });
+        'Große Gegenbewegung B ' + arr(d) + ' läuft – danach große Welle C ' + arr(cdir), [T(null, 'ab Kurs ' + ov(cdir), cB), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), A.p)], { big: 'Bx', pts: ptsAB(true) });
     }
     const B = tops.filter(x => x.t < Cp.t).reduce((m, x) => (!m || q(x.p) > q(m.p) ? x : m), null);
     const A = B ? bots.filter(x => x.t < B.t).reduce((m, x) => (!m || q(x.p) < q(m.p) ? x : m), null) : null;
     if (!A || !B || r < 0.382) return out(cdir, 'Korrektur des großen Impulses ' + imp + ' läuft (' + zone + ')', 'Große Korrektur ' + arr(cdir) + ' läuft');
     const abc = 'A ' + fmt(A.p) + ' · B ' + fmt(B.p) + ' · C ' + fmt(Cp.p);
+    const ptsC = prov => ({ A: { p: A.p, t: A.t }, B: { p: B.p, t: B.t }, C: { p: Cp.p, t: Cp.t, prov } });
     if (q(last) > q(B.p)) return out(d, 'Große Korrektur beendet (' + abc + '), Kurs ' + ov(d) + ' B ' + fmt(B.p) + ' – neuer großer ' + mv(d) + ' läuft', 'Große Korrektur beendet – neuer großer ' + mv(d),
-      [T(null, 'ab Kurs ' + ov(cdir), B.p)], { big: 'C' });
+      [T(null, 'ab Kurs ' + ov(cdir), B.p)], { big: 'C', pts: ptsC(false) });
     const reb = extAfter(Cp.t, d), confP = Cp.p * (1 + d * cf);
     if (reb == null || q(reb) < q(confP)) return out(null, 'C der großen Korrektur evtl. bei ' + fmt(Cp.p) + ' beendet (' + abc + ', ' + zone + ') – noch unbestätigt',
-      'Große Korrektur evtl. bald beendet – noch unbestätigt', [T(d, 'ab Kurs ' + ov(d), confP), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), Cp.p)], { big: 'C?' });
+      'Große Korrektur evtl. bald beendet – noch unbestätigt', [T(d, 'ab Kurs ' + ov(d), confP), T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), Cp.p)], { big: 'C?', pts: ptsC(true) });
     return out(d, 'Große Korrektur evtl. bei ' + fmt(Cp.p) + ' beendet (' + abc + ', ' + zone + ', bestätigt) – als Nächstes neuer großer ' + mv(d),
-      'Große Korrektur vermutlich beendet – als Nächstes großer ' + mv(d), [T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), Cp.p)], { big: 'C' });
+      'Große Korrektur vermutlich beendet – als Nächstes großer ' + mv(d), [T(cdir, 'bei neuem ' + extN(cdir) + ' ' + ov(cdir), Cp.p)], { big: 'C', pts: ptsC(false) });
   }
 
   /* Richtung je Zeiteinheit: Tag = aktives Szenario der aktuellen Zählung, Woche = Großes Bild (weekState). */
@@ -633,5 +636,5 @@
     return out;
   }
 
-  g.EW = { version: 21, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 22, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

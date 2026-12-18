@@ -209,11 +209,11 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <button type="button" class="q" data-h="hChart" aria-expanded="false" aria-label="Erklärung Chart">?</button></div>
 <div class="help" id="hChart" hidden><ul>
 <li><b>Tag</b>: Im Bild stehen nur Zahlen und Kurzwörter; die Erklärung jeder Linie und Zone steht in der Liste direkt unter dem Chart. „Aktuelle Welle“ beginnt beim Wendepunkt vor der laufenden Bewegung; sehr weit entfernte ältere Kurse werden abgeschnitten (Pfeil ↑/↓ am Punkt).</li>
-<li><b>Punkte</b>: Ziffern und Buchstaben = Wendepunkte der Zählung, dieselben Namen wie im Text oben. „läuft“ = diese Welle ist noch nicht zu Ende; „?“ = Wendepunkt noch unbestätigt.</li>
+<li><b>Punkte</b>: Ziffern und Buchstaben = Wendepunkte der Zählung, dieselben Namen wie im Text oben. „läuft“ = diese Welle ist noch nicht zu Ende; „?“ = Wendepunkt noch unbestätigt. Die Zahl daneben (nur in der breiten Ansicht) ist das Tageshoch bzw. -tief der Welle; die Linie zeigt Schlusskurse, deshalb liegt der Punkt nicht genau auf dieser Zahl.</li>
 <li><b>Linien ①②③</b> (höchstens drei): Schild mit Nummer und Kurs, daneben ein Kurzwort, z. B. „darunter: Alt. aktiv“, „Warnzeichen“ oder „Hoch A · 2 T. → B“ (hält das Hoch 2 Tage, beginnt B). Liegen zwei Linien eng beieinander, trägt nur die wichtigere ein Wort. Die Nummer findest du in der Liste unter dem Chart wieder.</li>
 <li><b>Skizze</b> (rechts von „heute“, ohne Zeitmaßstab): <b style="color:var(--main)">orange, gepunktet</b> = Haupt, <b style="color:var(--alt)">blau, gestrichelt</b> = Alt. (Alternative). Das <b>gerade aktive</b> Szenario ist kräftig gezeichnet und mit „aktiv“ markiert; das andere ist ausgegraut („läuft nicht“) – es bleibt sichtbar, weil es jederzeit aktiv werden kann. Die Zonen heißen danach, was dort passiert („Haupt: B beginnt“, „Alt.: A läuft weiter“); die nähere ist kräftiger getönt, gestrichelt umrandet = unsicherste Zone. Zonen mehr als ±50 % vom Kurs stehen nur als Pfeil am Rand. Erfüllt keine Zählung alle Regeln, gibt es keine Skizze.</li>
 <li><b>Zielzonen</b> sind übliche Bereiche aus Fibonacci-Verhältnissen der Zählung – keine Prognose, kein Zeitpunkt. Regel und Abstand stehen auch unter „Worauf achten?“.</li>
-<li><b>Woche</b>: Wochenschlusskurse mit der ganzen gezeigten Zählung (Wellengröße <span class="pctNow">15 %</span>): Start, 1–5, A-B-C. Das graue Band ist die übliche Endzone (38,2–78,6 %) der großen Korrektur aus dem Großen Bild. Hinweis: Der Wochenchart zeigt die gezeigte Zählung des Tages; die Wochen-Richtung stammt aus dem Großen Bild (Block „Hintergrund“) und benennt ihre Wellen als „große Welle A/B/C“.</li></ul></div>
+<li><b>Woche</b>: Wochenschlusskurse mit den <b>großen Wellen</b> aus dem Großen Bild (Block „Hintergrund“) – dieselben, nach denen die Zeile „Woche“ oben LONG, SHORT oder OFFEN anzeigt: Start, 1–5 und danach die große Korrektur A-B-C. Gestrichelte Linien ①② = Kurse, an denen die Woche wechselt (rechts mit Schild), erklärt in der Liste unter dem Chart. Graues Band = übliche Endzone (38,2–78,6 % Rücklauf) der großen Korrektur, es beginnt beim Ende von Welle 5. Der Tageschart zählt kleinere Wellen innerhalb dieser großen Bewegung, deshalb können die Namen verschieden sein.</li></ul></div>
 <div class="cw" id="cwD">
 <div class="zoom" id="zD" role="group" aria-label="Zeitraum Tageschart">
   <button type="button" data-z="30">1 M</button><button type="button" data-z="90">3 M</button><button type="button" data-z="180">6 M</button><button type="button" data-z="365">1 J</button><button type="button" data-z="auto">aktuelle Welle</button>
@@ -229,8 +229,10 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <button type="button" data-z="730">2 J</button><button type="button" data-z="1825">5 J</button><button type="button" data-z="auto">ganze Zählung</button><button type="button" data-z="all">alles</button>
   <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
 </div>
-<div class="legend"><span><i style="border-color:var(--price)"></i>Wochenschluss</span><span><i class="sw g"></i>übliche Endzone große Korrektur</span></div>
-<div class="chart"><canvas id="cW" role="img" aria-label="Wochenschlusskurse mit Wellen 1 bis 5 und A, B, C"></canvas></div>
+<div class="legend" id="lgW"><span><i style="border-color:var(--price)"></i>Wochenschluss</span></div>
+<div class="chart"><canvas id="cW" role="img" aria-label="Wochenschlusskurse mit den großen Wellen, Wechselkursen der Woche und der üblichen Endzone"></canvas></div>
+<ul class="ckey" id="wKey"></ul>
+<p class="cnote" id="wNote"></p>
 </div>
 </section>
 
@@ -323,13 +325,15 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=21"></script>
-<script src="data.js?v=21"></script>
+<script src="elliott.js?v=22"></script>
+<script src="data.js?v=22"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const fmt = EW.fmt;
-const pc = v => (v = Math.abs(v) < 0.0005 ? 0 : v, (v > 0 ? '+' : '') + (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %');
+/* Kurs an Wendepunkten: immer mit Nachkommastellen (sonst „5“ neben Welle 5) */
+const fmtP = v => { const s = fmt(v), a = Math.abs(v); if (a >= 100 || s.includes(',')) return s; const sig = a >= 10 ? 2 : a >= 1 ? 3 : 4; return v.toLocaleString('de-DE', { minimumFractionDigits: Math.min(sig, 2), maximumFractionDigits: sig }); };
+const pc = v => (v = Math.abs(v) < 0.0005 ? 0 : v, (v > 0 ? '+' : '') + (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '\u00a0%');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dstr = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
 if (matchMedia('(max-width:640px)').matches) [...$('symSel').options].forEach(o => { if (o.value !== '*') o.textContent = o.value; });
@@ -454,12 +458,12 @@ function renderSummary(sc, w, a, last) {
     if (o && o.near.up + o.near.down) {
       const n = o.near.up + o.near.down, k = s.dir === 1 ? o.near.up : o.near.down, cls = k >= Math.ceil(n * 2 / 3) ? 'ok' : k * 2 >= n ? 'mid' : 'low';
       const word = cls === 'ok' ? 'weitgehend einig' : cls === 'mid' ? (k * 2 === n ? 'Gleichstand' : 'knappe Mehrheit') : 'mehrheitlich anderer Meinung';
-      h += '<span class="k">Wellen&shy;größen</span><span class="agb ' + cls + '">' + k + ' von ' + o.total + '</span><span class="t">' + esc('sehen jetzt ' + (s.dir === 1 ? '▲ aufwärts' : '▼ abwärts') + ' wie ' + (alt ? 'die Alternative' : 'das Hauptszenario') + ' – ' + word + (lastData && lastData.pct ? ' · gezeigt: Zählung ' + lastData.pct + ' %' + (lastData.mj && lastData.mj.tie ? ' (bei Gleichstand: nächste an 15 %)' : '') : '')) + '</span>';
+      h += '<span class="k">Wellen&shy;größen</span><span class="agb ' + cls + '">' + k + ' von ' + o.total + '</span><span class="t">' + esc('sehen jetzt ' + (s.dir === 1 ? '▲ aufwärts' : '▼ abwärts') + ' wie ' + (alt ? 'die Alternative' : 'das Hauptszenario') + ' – ' + word) + '</span>';
     }
   }
   if (w) {
-    const tr = w.trig.filter(x => Math.abs((x.p - last) / last) <= 1).map(x => '<small>' + arrOf(x.dir) + ' ' + esc(TO[x.to] + ' ' + x.how + ' ' + fmt(x.p) + dist(x.p)) + '</small>').join('');
-    h += '<span class="k">Woche</span>' + lsHtml(w.dir, false, w.state) + '<span class="t">' + esc(w.head) + tr + '</span>';
+    const tr = w.trig.filter(x => Math.abs((x.p - last) / last) <= 1).map(x => '<small>' + esc((x.to === 'open' ? 'Wechsel auf „offen“ ' : arrOf(x.dir) + ' Wechsel auf ' + TO[x.to] + ' ') + x.how + ' ' + fmt(x.p) + dist(x.p)) + '</small>').join('');
+    h += '<span class="k">Woche</span>' + lsHtml(w.dir, false, w.state) + '<span class="t">' + esc(w.head + (bigCache.b ? ' (große Wellen seit ' + mY(bigCache.b.count.w.s.t) + ')' : '')) + tr + '</span>';
   }
   el.innerHTML = h;
 }
@@ -497,7 +501,7 @@ function renderPreviews(d, a, sc, w, pct) {
     $('pv5').textContent = (i < 0 ? 'seit über ' + rows.length + ' Tagen ' : 'seit ' + new Date(rows[i].t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') + [st, wk].filter(Boolean).join(' · ') + zoneSuf();
   } else $('pv5').textContent = histCache.busy ? 'wird berechnet …' : '';
   const b = bigCache.b;
-  $('pv6').textContent = b ? 'Großes Bild: jetzt ' + EW.pctTxt(b.retrNow) + ' korrigiert (weitester ' + EW.pctTxt(b.retr) + ')' : 'Großes Bild · Hinweise';
+  $('pv6').textContent = b ? 'Großes Bild: große Wellen seit ' + mY(b.count.w.s.t) + ' – Grundlage der Zeile „Woche“' : 'Großes Bild · Hinweise';
   $('weekTxt').textContent = w ? 'Wochen-Richtung: ' + (w.dir === 1 ? '▲ Long' : w.dir === -1 ? '▼ Short' : w.state === 'open' ? '– offen' : '–') + ' – ' + w.sub : '';
   void pct;
 }
@@ -675,7 +679,7 @@ function renderHistory(d) {
   const WN = { short: '▼ Short', long: '▲ Long', open: '– offen', void: 'hinfällig', none: '–' };
   const chg = e => e.change || e.weekChange;
   const row = e => '<tr class="hm' + (chg(e) ? ' chg' : '') + '"><td>' + esc(dstr(e.t)) + (e.today ? ' <small>heute</small>' : '') + '</td><td class="n">' + esc(fmt(e.p)) + '</td><td style="text-align:center">' + dayCell(e) + '</td><td style="text-align:center">' + wkCell(e) + '</td><td class="n">' + (e.today ? '–' : esc(pc(e.since))) + '</td></tr>'
-    + (chg(e) || e.today ? '<tr class="hh' + (chg(e) ? ' chg' : '') + '"><td colspan="5">' + (e.change ? '<b>Wechsel Tag:</b> ' : '') + esc(e.text) + (e.weekChange ? '<br><b>Wechsel Woche → ' + esc(WN[e.weekState] || '') + ':</b> ' + esc(e.weekText) : '') + '</td></tr>' : '');
+    + (chg(e) || e.today ? '<tr class="hh' + (chg(e) ? ' chg' : '') + '"><td colspan="5">' + (e.change ? '<b>Wechsel Tag:</b> ' : '') + esc(e.text) + (e.weekChange ? '<br><b>Wechsel Woche auf ' + esc({ short: '▼ Short', long: '▲ Long', open: '„offen“', void: '„hinfällig“' }[e.weekState] || '–') + ':</b> ' + esc(e.weekText) : '') + '</td></tr>' : '');
   $('hist').tBodies[0].innerHTML = rows.length ? rows.slice(0, 14).map(row).join('') : '<tr><td colspan="5">Keine Daten.</td></tr>';
   $('histMore').hidden = rows.length <= 14;
   $('hist2').innerHTML = rows.slice(14).map(row).join('');
@@ -683,6 +687,7 @@ function renderHistory(d) {
   $('histSum').textContent = rows.length ? rows.length + ' Tage nachgerechnet (Stand je nach Tagesschluss) · ' + ch + ' Wechsel am Tag · ' + cw + ' Wechsel in der Woche' : '';
   renderZones();
 }
+const mY = t => { const x = new Date(t); return String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear(); };
 const dm = t => { const x = new Date(t); return String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; };
 const zoneSuf = () => { const z = histCache.zones; return z && z.length ? ' · Zielzone ' + (z[0].ongoing ? 'heute' : 'zuletzt ' + dm(z[0].to)) : ''; };
 function renderZones() {
@@ -704,7 +709,7 @@ function draw(d, a) {
   const fullD = $('cwD').classList.contains('full'), fullW = $('cwW').classList.contains('full');
   const narrow = innerWidth < 640 && !fullD, auto = zoomD === 'auto';
   /* „aktuelle Welle“: ab dem Zählpunkt VOR der laufenden Bewegung (Zusammenhang), y-Skala aber auf die laufende Bewegung (focP) bezogen. */
-  const autoP = m ? (m.w.C ? m.w.A : m.w.B ? m.w[5] : m.w.A ? m.w[4] : (m.w[3] || m.w[4])) : null;
+  const autoP = m ? (m.w.C ? m.w.A : m.w.B ? m.w[5] : m.w[4]) : null;
   const focP = m ? (m.w.C ? m.w.B : m.w.B ? m.w.A : m.w.A ? m.w[5] : m.w[4]) : null;
   const startT = auto ? (autoP ? autoP.t - 5 * DAY : C[Math.max(0, C.length - 120)].t) : lastT - (+zoomD) * DAY;
   let D = C.filter(x => x.t >= startT);
@@ -725,7 +730,7 @@ function draw(d, a) {
   const ptHi = sc ? sc.confSide === 'unter' : (m ? m.dir === -1 : false); /* letzter Zählpunkt ist ein Hoch */
   const beyondW = ptHi ? 'darüber' : 'darunter', againstW = ptHi ? 'darunter' : 'darüber', extW = ptHi ? 'Hoch' : 'Tief';
   const curL = nm ? nm.cur : 'die Welle', side = (w, t) => (narrow ? t : w + ': ' + t);
-  if (a.invalid.alt != null && kind !== 'run') levels.push({ v: a.invalid.alt, prio: 3, color: cAlt,
+  if (a.invalid.alt != null && kind !== 'run') levels.push({ v: a.invalid.alt, prio: 3, color: cMain,
     s: side(againstW, kind === 'alt' ? 'gegen Alt.' : 'Alt. unwahrsch.'),
     l: 'Kurs ' + againstW + ': ' + (kind === 'alt' ? 'spricht gegen die Alternative' : 'Alternative unwahrscheinlich') });
   if (a.invalid.main != null) levels.push({ v: a.invalid.main, prio: 1, color: kind === 'run' ? cMain : cAlt,
@@ -740,7 +745,7 @@ function draw(d, a) {
     const tg = sc && sc.tag[nx.kind], sideW = nx.side === 'über' ? 'darüber' : 'darunter';
     levels.push({ v: nx.p, prio: 2, color: tg ? (tg[0] === 't-alt' ? cAlt : cMain) : (TAGC[nx.kind] || mut),
       s: side(sideW, tg ? (tg[0] === 't-alt' ? 'für Alt.' : 'für Haupt') : (WORD[nx.kind] || 'Marke')),
-      l: nx.text + ': ' + ((sc && sc.fx[nx.kind]) || nx.effect) });
+      l: nx.text + ' – ' + ((sc && sc.fx[nx.kind]) || nx.effect) });
   }
   [...levels].sort((p, q) => q.v - p.v).forEach((l, i) => { l.n = '①②③④'[i]; });
   /* y-Skala: laufende Bewegung + nahe Marken + nahe Zonen; ältere Kurse höchstens 1,5 Spannweiten darüber hinaus (Rest wird abgeschnitten). */
@@ -769,47 +774,52 @@ function draw(d, a) {
     [s0, q1, q2, t].forEach((v, k) => { arr[nowI + Math.round(k * futureN / 3)] = v; }); return arr; };
   const zM = zl.find(e => e.k === 'main'), zA = zl.find(e => e.k === 'alt');
   const fz = v => Math.abs(v) >= 100 ? fmt(v) : v.toLocaleString('de-DE', { maximumSignificantDigits: 3, minimumSignificantDigits: 3 });
-  const pc0 = v => (v > 0 ? '+' : '') + Math.round(v * 100).toLocaleString('de-DE') + ' %';
+  const pc0 = v => { const r = Math.round(v * 100) || 0; return (r > 0 ? '+' : '') + r.toLocaleString('de-DE') + '\u00a0%'; };
   const pcR = z => { const p1 = (z.lo - last0) / last0, p2 = (z.hi - last0) / last0; return p1 > 0 ? pc0(p1) + ' bis ' + pc0(p2) : p2 < 0 ? pc0(p2) + ' bis ' + pc0(p1) : 'Kurs liegt darin'; };
 
   const boxes = [];
   const free = (x0, y0, w, h) => !boxes.some(b => x0 < b.x + b.w && x0 + w > b.x && y0 < b.y + b.h && y0 + h > b.y);
+  const htx = (x, t, cx, y, col) => { x.lineWidth = 3; x.lineJoin = 'round'; x.strokeStyle = bg; x.strokeText(t, cx, y); x.fillStyle = col; x.fillText(t, cx, y); };
   const pivPlugin = (list, labels, compact) => ({ id: 'piv', afterDatasetsDraw(c) {
     const x = c.ctx, sx = c.scales.x, sy = c.scales.y, ar = c.chartArea; x.save();
+    /* Erst alle Punkte als belegt markieren, damit keine Beschriftung einen Punkt verdeckt. */
+    list.forEach(p => { if (p.i < 0) return; const px = sx.getPixelForValue(p.i), py = Math.min(ar.bottom - 3, Math.max(ar.top + 3, sy.getPixelForValue(p.y))); boxes.push({ x: px - 5, y: py - 5, w: 10, h: 10 }); });
     list.forEach(p => { if (p.i < 0) return;
       const px = sx.getPixelForValue(p.i); let py = sy.getPixelForValue(p.y), arw = '';
       if (py < ar.top) { py = ar.top + 3; arw = '↑ '; } else if (py > ar.bottom) { py = ar.bottom - 3; arw = '↓ '; }
       const id = arw + p.id;
       x.fillStyle = price; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill(); x.strokeStyle = bg; x.lineWidth = 2; x.stroke();
       x.font = '700 13px Manrope, sans-serif'; const w1 = x.measureText(id).width;
-      x.font = '11px Manrope, sans-serif'; const w2 = compact ? 0 : x.measureText(fmt(p.p)).width;
+      x.font = '11px Manrope, sans-serif'; const w2 = compact ? 0 : x.measureText(fmtP(p.p)).width;
       const w = Math.max(w1, w2) + 6, h = compact ? 15 : 28;
       const cx = Math.min(Math.max(px, ar.left + w / 2), ar.right - w / 2);
       const tries = p.up ? [-h - 8, -h - 24, 8, -h - 40] : [8, 24, -h - 8, 40];
       let top = null; for (const dy of tries) { const y0 = py + dy; if (y0 >= ar.top - 14 && y0 + h <= ar.bottom + 4 && free(cx - w / 2, y0, w, h)) { top = y0; break; } }
-      if (top == null) { top = py + (p.up ? -20 : 6); x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.textAlign = 'center'; x.fillText(id, cx, top + 12); boxes.push({ x: cx - w1 / 2, y: top, w: w1, h: 14 }); return; }
+      if (top == null) { top = py + (p.up ? -20 : 6); x.font = '700 13px Manrope, sans-serif'; x.textAlign = 'center'; htx(x, id, cx, top + 12, ink); boxes.push({ x: cx - w1 / 2, y: top, w: w1, h: 14 }); return; }
       boxes.push({ x: cx - w / 2, y: top, w, h });
-      x.textAlign = 'center'; x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.fillText(id, cx, top + 12);
-      if (!compact) { x.font = '11px Manrope, sans-serif'; x.fillStyle = mut; x.fillText(fmt(p.p), cx, top + 25); } });
+      x.textAlign = 'center'; x.font = '700 13px Manrope, sans-serif'; htx(x, id, cx, top + 12, ink);
+      if (!compact) { x.font = '11px Manrope, sans-serif'; htx(x, fmtP(p.p), cx, top + 25, mut); } });
     x.restore(); } });
+  const dotRects = (c, list) => list.filter(p => p.i >= 0).map(p => ({ x: c.scales.x.getPixelForValue(p.i) - 6, y: c.scales.y.getPixelForValue(p.y) - 6, w: 12, h: 12 }));
+  const dodge = (lx, py, tw, dots) => { let d; while ((d = dots.find(r => lx < r.x + r.w && lx + tw > r.x && py - 8 < r.y + r.h && py + 8 > r.y))) lx = d.x + d.w + 3; return lx; };
+  const lvlOps = [];
   const lvlPlugin = { id: 'lvl', beforeDatasetsDraw(c) {
     const x = c.ctx, sy = c.scales.y, ar = c.chartArea; x.save(); x.font = '600 11px Manrope, sans-serif';
-    const vis = levels.map(l => Object.assign(l, { py: sy.getPixelForValue(l.v) })).filter(l => l.py >= ar.top && l.py <= ar.bottom);
+    const vis = levels.map(l => Object.assign(l, { py: sy.getPixelForValue(l.v) })).filter(l => l.py >= ar.top && l.py <= ar.bottom), dotsD = dotRects(c, pivs);
     const texted = []; [...vis].sort((p, q) => p.prio - q.prio).forEach(l => { l.word = !texted.some(q => Math.abs(q.py - l.py) < 17); if (l.word) texted.push(l); });
     const pills = [];
     vis.sort((p, q) => q.v - p.v).forEach(l => { const py = l.py;
       x.globalAlpha = 0.75; x.lineWidth = 1; x.strokeStyle = l.color; x.beginPath(); x.moveTo(ar.left, py); x.lineTo(ar.right, py); x.stroke(); x.globalAlpha = 1;
       const txt = l.n + ' ' + fmt(l.v), tw = x.measureText(txt).width + 10;
       let lx = ar.left + 2; pills.filter(q => Math.abs(q.y - py) < 17).forEach(q => { lx = Math.max(lx, q.x + q.w + 4); });
-      pills.push({ x: lx, y: py, w: tw });
-      x.fillStyle = l.color; x.beginPath(); x.roundRect(lx, py - 8, tw, 16, 4); x.fill();
-      x.fillStyle = bg; x.textAlign = 'center'; x.fillText(txt, lx + tw / 2, py + 4);
+      lx = dodge(lx, py, tw, dotsD); pills.push({ x: lx, y: py, w: tw });
+      lvlOps.push(x => { x.fillStyle = l.color; x.beginPath(); x.roundRect(lx, py - 8, tw, 16, 4); x.fill(); x.fillStyle = bg; x.textAlign = 'center'; x.fillText(txt, lx + tw / 2, py + 4); });
       boxes.push({ x: lx, y: py - 8, w: tw, h: 16 });
       if (!l.word) return;
       const tx = lx + tw + 5, ty = py - 4, w = x.measureText(l.s).width;
-      x.lineWidth = 3; x.strokeStyle = bg; x.lineJoin = 'round'; x.textAlign = 'left'; x.strokeText(l.s, tx, ty); x.fillStyle = l.color; x.fillText(l.s, tx, ty);
-      boxes.push({ x: tx - 2, y: py - 15, w: w + 6, h: 13 }); });
-    x.restore(); } };
+      lvlOps.push(x => { x.textAlign = 'left'; htx(x, l.s, tx, ty, l.color); });
+      boxes.push({ x: tx - 2, y: py - 15, w: w + 6, h: 13 }); pills.push({ x: tx - 2, y: py, w: w + 6 }); });
+    x.restore(); }, afterDatasetsDraw(c) { const x = c.ctx; x.save(); x.font = '600 11px Manrope, sans-serif'; x.lineJoin = 'round'; lvlOps.splice(0).forEach(f => f(x)); x.restore(); } };
   const futPlugin = { id: 'fut', beforeDatasetsDraw(c) {
     if (!futureN) return; const x = c.ctx, sx = c.scales.x, ar = c.chartArea, px = sx.getPixelForValue(nowI); x.save();
     x.fillStyle = card; x.fillRect(px, ar.top, ar.right - px, ar.bottom - ar.top);
@@ -846,7 +856,7 @@ function draw(d, a) {
       zLab.forEach(L => L.lines.forEach((t, j) => { const y = L.y0 + (j + 1) * L.LH - 2; x.lineWidth = 3; x.strokeStyle = card; x.strokeText(t, L.px + 3, y); x.fillStyle = L.col; x.fillText(t, L.px + 3, y); }));
       x.restore(); } };
   const xAxis = (labels, lim) => ({ grid: { display: false }, border: { color: line }, ticks: { color: mut, autoSkip: true, maxTicksLimit: narrow ? 4 : 7, maxRotation: 0, callback: v => (lim != null && v > lim) ? '' : dstr(labels[v]) } });
-  const yAxis = (min, max) => ({ min, max, grid: { color: line }, border: { display: false }, ticks: { color: mut, includeBounds: false, maxTicksLimit: 7, callback: v => fmt(v) } });
+  const yAxis = (min, max) => ({ min, max, grid: { color: line }, border: { display: false }, ticks: { color: mut, includeBounds: false, maxTicksLimit: 7, callback: v => (v < 0 ? '' : fmt(v)) } });
   const base = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
     plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => (it[0].dataIndex > nowI && it[0].chart.canvas.id === 'cD') ? 'Skizze – ohne Zeitmaßstab' : dstr(it[0].chart.data.labels[it[0].dataIndex]),
       label: c => (c.raw == null || (c.dataIndex > nowI && c.chart.canvas.id === 'cD')) ? null : c.dataset.label + ': ' + fmt(c.raw),
@@ -864,26 +874,57 @@ function draw(d, a) {
   const rows = [...levels].sort((p, q) => q.v - p.v).map(l => '<li>' + dot(l.color) + '<b>' + l.n + ' ' + esc(fmt(l.v)) + '</b> ' + esc(l.l) + (l.v > yHi ? ' (oberhalb des Ausschnitts)' : l.v < yLo ? ' (unterhalb des Ausschnitts)' : '') + '</li>')
     .concat(zl.slice().sort((p, q) => (p.k === 'main' ? 0 : 1) - (q.k === 'main' ? 0 : 1)).map(e => '<li' + (isAct(e.k) ? '' : ' class="dim"') + '>' + dot(isAct(e.k) ? (e.k === 'main' ? cMain : cAlt) : mut) + '<b>' + (e.k === 'main' ? 'Haupt' : 'Alt.') + '-Ziel' + (isAct(e.k) ? ' (aktiv)' : ' (läuft nicht)') + '</b> ' + esc(zName(e.k, false) + ': ' + fz(e.z.lo) + '–' + fz(e.z.hi) + ' (' + pcR(e.z) + ')' + (e.z.dashed ? ' · unsicherste Zone' : '') + (e.z.lo > yHi || e.z.hi < yLo ? ' · außerhalb des Ausschnitts, Pfeil am Rand' : '')) + '</li>'));
   $('cKey').innerHTML = rows.join('');
-  $('cNote').textContent = zl.length ? (sketch ? 'Skizze ohne Zeitmaßstab' : 'Keine Zählung erfüllt alle Regeln – deshalb keine Skizze') + ' · Zielzonen = übliche Fibonacci-Bereiche der Zählung, keine Prognose, kein Zeitpunkt.' : '';
+  $('cNote').textContent = zl.length ? (sketch ? 'Skizze ohne Zeitmaßstab' : 'Keine Zählung erfüllt alle Regeln – deshalb keine Skizze') + ' · Zielzonen = übliche Fibonacci-Bereiche der Zählung, keine Prognose, kein Zeitpunkt.' + (narrow ? '' : ' · Zahl an einem Wendepunkt = Tageshoch bzw. -tief; die Linie zeigt Schlusskurse.') : '';
 
   const wk = []; for (const x of C) { const k = Math.floor((x.t / DAY + 3) / 7); if (!wk.length || wk[wk.length - 1].k !== k) wk.push({ k, t: x.t, c: x.c }); else wk[wk.length - 1].c = x.c; }
-  const ws = zoomW === 'all' ? C[0].t : zoomW === 'auto' ? (m ? m.w.s.t - 60 * DAY : C[0].t) : lastT - (+zoomW) * DAY;
+  const bb = bigCache.b, wst = weekCache.w, wsrc = bb ? bb.count : m;
+  const ws = zoomW === 'all' ? C[0].t : zoomW === 'auto' ? (wsrc ? wsrc.w.s.t - 60 * DAY : C[0].t) : lastT - (+zoomW) * DAY;
   const W = wk.filter(x => x.t >= ws), wl = W.map(x => x.t);
+  /* Woche = große Wellen (Großes Bild, wie Zeile „Woche“); ohne Großes Bild die Zählung des Tages. */
   const wp = [];
-  if (m) ['s', 1, 2, 3, 4, 5, 'A', 'B', 'C'].forEach(j => { const p = m.w[j]; if (p) wp.push({ t: p.t, id: j === 's' ? 'Start' : String(j), p: p.p, up: p.type === 'H' }); });
+  if (wsrc) ['s', 1, 2, 3, 4, 5].concat(bb ? [] : ['A', 'B', 'C']).forEach(j => { const p = wsrc.w[j]; if (p) wp.push({ t: p.t, id: j === 's' ? 'Start' : String(j), p: p.p, up: p.type === 'H' }); });
+  if (bb && wst && wst.pts) ['A', 'B', 'C'].forEach(j => { const p = wst.pts[j]; if (p) wp.push({ t: p.t, id: j + (p.prov ? '?' : ''), p: p.p, up: bb.dir === 1 ? j === 'B' : j !== 'B' }); });
   wp.forEach(p => { const i = wl.findIndex((t, k) => t <= p.t && (k === wl.length - 1 || wl[k + 1] > p.t)); p.i = i; p.y = i >= 0 ? W[i].c : p.p; });
   const wCompact = innerWidth < 640 && !fullW;
-  const wy = W.map(x => x.c), wmin = Math.min(...wy), wmax = Math.max(...wy), wpad = (wmax - wmin) * 0.15;
-  const boxesW = [], bz = bigCache.b ? [bigCache.b.zones[0].p, bigCache.b.zones[3].p] : null;
-  const zonePlugin = { id: 'zone', beforeDatasetsDraw(c) { if (!bz) return; const x = c.ctx, sy = c.scales.y, ar = c.chartArea; const y1 = Math.max(ar.top, Math.min(ar.bottom, sy.getPixelForValue(Math.max(...bz)))), y2 = Math.max(ar.top, Math.min(ar.bottom, sy.getPixelForValue(Math.min(...bz)))); if (y2 - y1 < 2) return; x.save(); x.fillStyle = line; x.globalAlpha = 0.6; x.fillRect(ar.left, y1, ar.right - ar.left, y2 - y1); x.globalAlpha = 1; x.fillStyle = mut; x.font = '600 11px Manrope, sans-serif'; x.textAlign = 'left'; x.fillText('übliche Endzone große Korrektur', ar.left + 4, y1 + 12); x.restore(); } };
+  const cOk = css('--ok'), cBad = css('--bad');
+  const wLv = wst ? wst.trig.filter(x => Math.abs((x.p - last0) / last0) <= 1).map(x => ({ v: x.p, to: x.to, how: x.how,
+    color: x.to === 'long' ? cOk : x.to === 'short' ? cBad : mut, s: x.to === 'long' ? '▲ Long' : x.to === 'short' ? '▼ Short' : 'offen', w: x.to === 'long' ? '▲ Long' : x.to === 'short' ? '▼ Short' : '„offen“' })).sort((p, q) => q.v - p.v) : [];
+  wLv.forEach((l, i) => { l.n = '①②③④'[i]; });
+  const wy = W.map(x => x.c), wv = wy.concat(wLv.map(l => l.v)), wmin = Math.min(...wv), wmax = Math.max(...wv), wpad = (wmax - wmin) * 0.12;
+  const bz = bb ? [bb.zones[0].p, bb.zones[3].p] : null, t5 = bb ? bb.count.w[5].t : null;
+  const i5W = bz ? wl.findIndex(t => t >= t5 - 3.5 * DAY) : -1, bandVis = !!bz && i5W >= 0 && i5W < wl.length - 2;
+  const zonePlugin = { id: 'zone', beforeDatasetsDraw(c) { if (!bz) return; const x = c.ctx, sx = c.scales.x, sy = c.scales.y, ar = c.chartArea;
+    const y1 = Math.max(ar.top, Math.min(ar.bottom, sy.getPixelForValue(Math.max(...bz)))), y2 = Math.max(ar.top, Math.min(ar.bottom, sy.getPixelForValue(Math.min(...bz)))); if (y2 - y1 < 2) return;
+    const i5 = wl.findIndex(t => t >= t5 - 3.5 * DAY), x0 = i5 > 0 ? sx.getPixelForValue(i5) : ar.left; if (x0 >= ar.right - 4) return;
+    if (!bandVis) return; x.save(); x.fillStyle = line; x.globalAlpha = 0.6; x.fillRect(x0, y1, ar.right - x0, y2 - y1); x.globalAlpha = 1;
+    x.font = '600 11px Manrope, sans-serif'; const bw = ar.right - x0 - 8, lt = ['übliche Endzone große Korrektur', 'Endzone'].find(t => x.measureText(t).width <= bw);
+    if (lt && y2 - y1 >= 16) { const lw = x.measureText(lt).width; x.textAlign = 'left'; htx(x, lt, x0 + 4, y1 + 12, mut); boxes.push({ x: x0 + 2, y: y1, w: lw + 4, h: 15 }); } x.restore(); } };
+  const wOps = [];
+  const wLvlPlugin = { id: 'wlvl', beforeDatasetsDraw(c) { if (!wLv.length) return; const x = c.ctx, sy = c.scales.y, ar = c.chartArea; x.save(); x.font = '600 11px Manrope, sans-serif';
+    const vis = wLv.map(l => Object.assign(l, { py: sy.getPixelForValue(l.v) })).filter(l => l.py >= ar.top && l.py <= ar.bottom), pills = [], dotsW = dotRects(c, wp);
+    vis.forEach((l, k) => { const py = l.py;
+      x.globalAlpha = 0.8; x.lineWidth = 1; x.strokeStyle = l.color; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(ar.left, py); x.lineTo(ar.right, py); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+      const txt = l.n + ' ' + fmt(l.v), tw = x.measureText(txt).width + 10; let lx = ar.left + 2;
+      pills.filter(q => Math.abs(q.y - py) < 17).forEach(q => { lx = Math.max(lx, q.x + q.w + 4); }); lx = dodge(lx, py, tw, dotsW); pills.push({ x: lx, y: py, w: tw, l });
+      wOps.push(x => { x.fillStyle = l.color; x.beginPath(); x.roundRect(lx, py - 8, tw, 16, 4); x.fill(); x.fillStyle = bg; x.textAlign = 'center'; x.fillText(txt, lx + tw / 2, py + 4); });
+      boxes.push({ x: lx, y: py - 8, w: tw, h: 16 });
+      if (vis.slice(k + 1).some(q => Math.abs(q.py - py) < 17)) return;
+      const grp = pills.filter(q => Math.abs(q.y - py) < 17); let tx = lx + tw + 5;
+      grp.forEach((q, j) => { const t = (j ? ' / ' : '') + (grp.length > 1 ? q.l.n + ' ' : '') + q.l.s; const ww = x.measureText(t).width, tx0 = tx; wOps.push(x => { x.textAlign = 'left'; htx(x, t, tx0, py + 4, q.l.color); }); boxes.push({ x: tx - 2, y: py - 8, w: ww + 4, h: 16 }); tx += ww; }); });
+    x.restore(); }, afterDatasetsDraw(c) { const x = c.ctx; x.save(); x.font = '600 11px Manrope, sans-serif'; x.lineJoin = 'round'; wOps.splice(0).forEach(f => f(x)); x.restore(); } };
   charts.push(new Chart($('cW'), { type: 'line', data: { labels: wl, datasets: [{ label: 'Wochenschluss', data: wy, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 }] },
-    options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(wl), y: yAxis(Math.max(0, wmin - wpad), wmax + wpad) } }),
-    plugins: [zonePlugin, { id: 'resetW', beforeDraw() { boxes.length = 0; } }, pivPlugin(wp, wl, wCompact)] }));
-  void boxesW;
+    options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(wl), y: yAxis(wmin - wpad * 1.6, wmax + wpad) } }),
+    plugins: [{ id: 'resetW', beforeDraw() { boxes.length = 0; } }, wLvlPlugin, zonePlugin, pivPlugin(wp, wl, wCompact)] }));
+  $('lgW').innerHTML = '<span><i style="border-color:var(--price)"></i>Wochenschluss</span>' + (bandVis ? '<span><i class="sw g"></i>übliche Endzone große Korrektur</span>' : '');
+  const wRows = wLv.map(l => '<li>' + dot(l.color) + '<b>' + l.n + ' ' + esc(fmt(l.v)) + '</b> ' + esc('Woche wechselt auf ' + l.w + ' ' + l.how + ' ' + fmt(l.v) + ' (' + pc((l.v - last0) / last0) + ')') + '</li>');
+  if (bz) wRows.push('<li>' + dot(mut) + '<b>' + (bandVis ? 'Band' : 'Endzone') + '</b> ' + esc('übliche Endzone der großen Korrektur: ' + fmt(Math.min(...bz)) + '–' + fmt(Math.max(...bz)) + ' (38,2–78,6 % Rücklauf des großen Impulses' + (bandVis ? ', ab Welle 5)' : ') – gilt erst nach dem Ende von Welle 5, deshalb im Chart noch nicht eingezeichnet')) + '</li>');
+  $('wKey').innerHTML = wRows.join('');
+  $('wNote').textContent = bb ? 'Woche = große Wellen seit ' + mY(bb.count.w.s.t) + ' (Wellengröße ' + bb.pct + ' %) – dieselben wie in der Zeile „Woche“ und im Hintergrund; der Tageschart zählt kleinere Wellen darin.' + (wCompact ? '' : ' Zahl an einem Wendepunkt = Hoch bzw. Tief der Welle; die Linie zeigt Wochenschlusskurse.')
+    : 'Zu wenig Kurshistorie für das große Bild – gezeigt wird die Zählung des Tages.';
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 21;
+const APP_V = 22;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}
