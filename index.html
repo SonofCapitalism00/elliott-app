@@ -122,7 +122,7 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
 .cw.full{position:fixed;inset:0;z-index:50;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column}
 .cw.full .chart{flex:1;height:auto;min-height:0}
 .cw.full .legend{display:none}
-.cline{margin:8px 0 2px;font-size:14px;line-height:1.45;color:var(--ink)}.cnote{margin:6px 0 0;font-size:12px;color:var(--mut)}.cw.full .cnote,.cw.full .ckey{display:none}.ckey{list-style:none;margin:8px 0 0;padding:0;font-size:13px;line-height:1.45;color:var(--ink)}.ckey li{padding:3px 0}.ckey b{font-weight:700;margin-right:4px}.ckey .kd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.cline{margin:8px 0 2px;font-size:14px;line-height:1.45;color:var(--ink)}.cnote{margin:6px 0 0;font-size:12px;color:var(--mut)}.cw.full .cnote,.cw.full .ckey{display:none}.ckey{list-style:none;margin:8px 0 0;padding:0;font-size:13px;line-height:1.45;color:var(--ink)}.ckey li{padding:3px 0}.ckey li.dim{color:var(--mut)}.legend .lgA{color:var(--ink);font-weight:600}.legend .lgI{color:var(--mut)}.ckey b{font-weight:700;margin-right:4px}.ckey .kd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
 body.lock{overflow:hidden}
 #hist td,#hist2 td{font-size:14px}
 tr.hm td{border-bottom:none;padding-bottom:2px}
@@ -211,7 +211,7 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 <li><b>Tag</b>: Im Bild stehen nur Zahlen und Kurzwörter; die Erklärung jeder Linie und Zone steht in der Liste direkt unter dem Chart. „Aktuelle Welle“ beginnt beim Wendepunkt vor der laufenden Bewegung; sehr weit entfernte ältere Kurse werden abgeschnitten (Pfeil ↑/↓ am Punkt).</li>
 <li><b>Punkte</b>: Ziffern und Buchstaben = Wendepunkte der Zählung, dieselben Namen wie im Text oben. „läuft“ = diese Welle ist noch nicht zu Ende; „?“ = Wendepunkt noch unbestätigt.</li>
 <li><b>Linien ①②③</b> (höchstens drei): Schild mit Nummer und Kurs, daneben ein Kurzwort, z. B. „darunter: Alt. aktiv“, „Warnzeichen“ oder „Hoch A · 2 T. → B“ (hält das Hoch 2 Tage, beginnt B). Liegen zwei Linien eng beieinander, trägt nur die wichtigere ein Wort. Die Nummer findest du in der Liste unter dem Chart wieder.</li>
-<li><b>Skizze</b> (rechts von „heute“, ohne Zeitmaßstab): <b style="color:var(--main)">orange, gepunktet</b> = Haupt, <b style="color:var(--alt)">blau, gestrichelt</b> = Alt. (Alternative). Die Zonen heißen danach, was dort passiert („Haupt: B beginnt“, „Alt.: A läuft weiter“); die nähere ist kräftiger getönt, gestrichelt umrandet = unsicherste Zone. Zonen mehr als ±50 % vom Kurs stehen nur als Pfeil am Rand. Erfüllt keine Zählung alle Regeln, gibt es keine Skizze.</li>
+<li><b>Skizze</b> (rechts von „heute“, ohne Zeitmaßstab): <b style="color:var(--main)">orange, gepunktet</b> = Haupt, <b style="color:var(--alt)">blau, gestrichelt</b> = Alt. (Alternative). Das <b>gerade aktive</b> Szenario ist kräftig gezeichnet und mit „aktiv“ markiert; das andere ist ausgegraut („läuft nicht“) – es bleibt sichtbar, weil es jederzeit aktiv werden kann. Die Zonen heißen danach, was dort passiert („Haupt: B beginnt“, „Alt.: A läuft weiter“); die nähere ist kräftiger getönt, gestrichelt umrandet = unsicherste Zone. Zonen mehr als ±50 % vom Kurs stehen nur als Pfeil am Rand. Erfüllt keine Zählung alle Regeln, gibt es keine Skizze.</li>
 <li><b>Zielzonen</b> sind übliche Bereiche aus Fibonacci-Verhältnissen der Zählung – keine Prognose, kein Zeitpunkt. Regel und Abstand stehen auch unter „Worauf achten?“.</li>
 <li><b>Woche</b>: Wochenschlusskurse mit der ganzen gezeigten Zählung (Wellengröße <span class="pctNow">15 %</span>): Start, 1–5, A-B-C. Das graue Band ist die übliche Endzone (38,2–78,6 %) der großen Korrektur aus dem Großen Bild. Hinweis: Der Wochenchart zeigt die gezeigte Zählung des Tages; die Wochen-Richtung stammt aus dem Großen Bild (Block „Hintergrund“) und benennt ihre Wellen als „große Welle A/B/C“.</li></ul></div>
 <div class="cw" id="cwD">
@@ -323,8 +323,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=20"></script>
-<script src="data.js?v=20"></script>
+<script src="elliott.js?v=21"></script>
+<script src="data.js?v=21"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -718,6 +718,8 @@ function draw(d, a) {
   const zl = tz ? [['main', tz.main], ['alt', tz.alt]].filter(z => z[1]).map(([k, z]) => ({ k, z, far: !nearZ(z), dist: Math.abs((z.lo + z.hi) / 2 - last0) })).sort((p, q) => p.dist - q.dist) : [];
   zl.forEach((e, i) => { e.rank = i; });
   const sketch = zl.length > 0 && !!a.mainValid;
+  /* Aktives Szenario kräftig, das andere ausgegraut */
+  const actK = sc && sc.active === 'alt' ? 'alt' : 'main', isAct = k => k === actK;
   /* Waagerechte Linien: v = Kurs, s = Kurzwort im Bild, l = Erklärung in der Liste unter dem Chart, prio 1 = wichtigste. */
   const levels = [];
   const ptHi = sc ? sc.confSide === 'unter' : (m ? m.dir === -1 : false); /* letzter Zählpunkt ist ein Hoch */
@@ -832,13 +834,13 @@ function draw(d, a) {
       else {
         const y1 = Math.max(ar.top, yT), y2 = Math.min(ar.bottom, yB);
         if (yT < ar.top) arr = '↑ '; else if (yB > ar.bottom) arr = '↓ ';
-        x.globalAlpha = e.rank === 0 ? 0.26 : 0.12; x.fillStyle = col; x.fillRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.globalAlpha = 1;
-        x.strokeStyle = col; x.lineWidth = 1; x.setLineDash(z.dashed ? [4, 3] : []); x.strokeRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.setLineDash([]);
+        x.globalAlpha = isAct(k) ? 0.3 : 0.07; x.fillStyle = isAct(k) ? col : mut; x.fillRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.globalAlpha = isAct(k) ? 1 : 0.45;
+        x.strokeStyle = isAct(k) ? col : mut; x.lineWidth = isAct(k) ? 1.5 : 1; x.setLineDash(z.dashed ? [4, 3] : []); x.strokeRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.setLineDash([]); x.globalAlpha = 1;
         cands = [y1 + 3, y2 + 3, y1 - 3 - 2 * LH, y2 + 3 + LH, y1 - 3 - 3 * LH]; }
-      const l1 = fit([arr + tag + ': ' + zName(k, true), arr + tag]);
+      const l1 = isAct(k) ? fit([arr + tag + ' (aktiv): ' + zName(k, true), arr + tag + ': ' + zName(k, true), arr + tag + ' (aktiv)', arr + tag]) : fit([arr + tag + ': ' + zName(k, true), arr + tag]);
       const lines = narrow ? (out ? [l1, fit([rng])] : [l1]) : [l1, fit([rng + (out ? ' (' + pcR(z).replace(/ bis .*/, '') + ')' : ''), rng])];
       const h = lines.length * LH + 2, y0 = place(h, cands);
-      zLab.push({ lines, y0, col, LH, px }); boxes.push({ x: px, y: y0, w: colW + 4, h }); });
+      zLab.push({ lines, y0, col: isAct(k) ? col : mut, LH, px }); boxes.push({ x: px, y: y0, w: colW + 4, h }); });
     x.restore(); },
     afterDatasetsDraw(c) { if (!zLab.length) return; const x = c.ctx; x.save(); x.font = '600 ' + (narrow ? 10 : 11) + 'px Manrope, sans-serif'; x.textAlign = 'left'; x.lineJoin = 'round';
       zLab.forEach(L => L.lines.forEach((t, j) => { const y = L.y0 + (j + 1) * L.LH - 2; x.lineWidth = 3; x.strokeStyle = card; x.strokeText(t, L.px + 3, y); x.fillStyle = L.col; x.fillText(t, L.px + 3, y); }));
@@ -850,17 +852,17 @@ function draw(d, a) {
       label: c => (c.raw == null || (c.dataIndex > nowI && c.chart.canvas.id === 'cD')) ? null : c.dataset.label + ': ' + fmt(c.raw),
       footer: it => (it[0] && it[0].dataIndex > nowI && it[0].chart.canvas.id === 'cD') ? zl.map(e => (e.k === 'main' ? 'Haupt' : 'Alt.') + '-Ziel: ' + fz(e.z.lo) + '–' + fz(e.z.hi)).join('\n') : '' } } } };
 
-  const altOn = !!(sc && sc.active === 'alt'), wM = altOn ? 1.5 : 3, wA = altOn ? 3 : 1.5;
+  const wM = isAct('main') ? 3 : 1.5, wA = isAct('alt') ? 3 : 1.5;
   charts.push(new Chart($('cD'), { type: 'line', data: { labels: lab, datasets: [
     { label: 'Schluss', data: close, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 },
-    { label: 'Weg ' + zName('main', true), data: path(zM), borderColor: cMain, borderDash: [2, 4], borderWidth: wM, pointRadius: 0, spanGaps: true, tension: 0 },
-    { label: 'Weg ' + zName('alt', true), data: path(zA), borderColor: cAlt, borderDash: [10, 5], borderWidth: wA, pointRadius: 0, spanGaps: true, tension: 0 }
+    { label: 'Weg ' + zName('main', true), data: path(zM), borderColor: isAct('main') ? cMain : mut, borderDash: [2, 4], borderWidth: wM, pointRadius: 0, spanGaps: true, tension: 0 },
+    { label: 'Weg ' + zName('alt', true), data: path(zA), borderColor: isAct('alt') ? cAlt : mut, borderDash: [10, 5], borderWidth: wA, pointRadius: 0, spanGaps: true, tension: 0 }
   ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(yLo, yHi) } }), plugins: [{ id: 'reset', beforeDraw() { boxes.length = 0; } }, futPlugin, lvlPlugin, tzPlugin, pivPlugin(pivs, lab, narrow)] }));
   /* Legende kurz (nur Gezeichnetes); Erklärungen in der Liste unter dem Chart */
-  $('lgD').innerHTML = '<span><i style="border-color:var(--price)"></i>Kurs</span>' + (sketch ? [zM, zA].filter(Boolean).map(e => '<span><i style="border-top-style:' + (e.k === 'main' ? 'dotted;border-color:var(--main)' : 'dashed;border-color:var(--alt)') + '"></i>' + esc((e.k === 'main' ? 'Haupt: ' : 'Alt.: ') + zName(e.k, true)) + '</span>').join('') : '');
+  $('lgD').innerHTML = '<span><i style="border-color:var(--price)"></i>Kurs</span>' + (sketch ? [zM, zA].filter(Boolean).map(e => '<span' + (isAct(e.k) ? ' class="lgA"' : ' class="lgI"') + '><i style="border-top-style:' + (e.k === 'main' ? 'dotted' : 'dashed') + ';border-color:' + (isAct(e.k) ? (e.k === 'main' ? 'var(--main)' : 'var(--alt)') : 'var(--mut)') + '"></i>' + esc((e.k === 'main' ? 'Haupt: ' : 'Alt.: ') + zName(e.k, true) + (isAct(e.k) ? ' · aktiv' : ' · läuft nicht')) + '</span>').join('') : '');
   const dot = col => '<i class="kd" style="background:' + col + '"></i>';
   const rows = [...levels].sort((p, q) => q.v - p.v).map(l => '<li>' + dot(l.color) + '<b>' + l.n + ' ' + esc(fmt(l.v)) + '</b> ' + esc(l.l) + (l.v > yHi ? ' (oberhalb des Ausschnitts)' : l.v < yLo ? ' (unterhalb des Ausschnitts)' : '') + '</li>')
-    .concat(zl.slice().sort((p, q) => (p.k === 'main' ? 0 : 1) - (q.k === 'main' ? 0 : 1)).map(e => '<li>' + dot(e.k === 'main' ? cMain : cAlt) + '<b>' + (e.k === 'main' ? 'Haupt' : 'Alt.') + '-Ziel</b> ' + esc(zName(e.k, false) + ': ' + fz(e.z.lo) + '–' + fz(e.z.hi) + ' (' + pcR(e.z) + ')' + (e.z.dashed ? ' · unsicherste Zone' : '') + (e.z.lo > yHi || e.z.hi < yLo ? ' · außerhalb des Ausschnitts, Pfeil am Rand' : '')) + '</li>'));
+    .concat(zl.slice().sort((p, q) => (p.k === 'main' ? 0 : 1) - (q.k === 'main' ? 0 : 1)).map(e => '<li' + (isAct(e.k) ? '' : ' class="dim"') + '>' + dot(isAct(e.k) ? (e.k === 'main' ? cMain : cAlt) : mut) + '<b>' + (e.k === 'main' ? 'Haupt' : 'Alt.') + '-Ziel' + (isAct(e.k) ? ' (aktiv)' : ' (läuft nicht)') + '</b> ' + esc(zName(e.k, false) + ': ' + fz(e.z.lo) + '–' + fz(e.z.hi) + ' (' + pcR(e.z) + ')' + (e.z.dashed ? ' · unsicherste Zone' : '') + (e.z.lo > yHi || e.z.hi < yLo ? ' · außerhalb des Ausschnitts, Pfeil am Rand' : '')) + '</li>'));
   $('cKey').innerHTML = rows.join('');
   $('cNote').textContent = zl.length ? (sketch ? 'Skizze ohne Zeitmaßstab' : 'Keine Zählung erfüllt alle Regeln – deshalb keine Skizze') + ' · Zielzonen = übliche Fibonacci-Bereiche der Zählung, keine Prognose, kein Zeitpunkt.' : '';
 
@@ -881,7 +883,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 20;
+const APP_V = 21;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}
