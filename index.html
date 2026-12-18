@@ -296,6 +296,13 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 <li>Grau hinterlegt: Wechsel am Tag oder in der Woche – nur dort (und beim heutigen Tag) steht der Stand als Satz darunter. Die Werte entstehen mit dem heutigen Rechenweg; der heutige Tag ist noch offen.</li></ul></div>
 <table id="hist"><thead><tr><th>Datum</th><th style="text-align:right">Kurs</th><th style="text-align:center">Tag</th><th style="text-align:center">Woche</th><th style="text-align:right">Kurs seither</th></tr></thead><tbody></tbody></table>
 <details class="inner" id="histMore" hidden><summary>Ältere Tage</summary><table><tbody id="hist2"></tbody></table></details>
+<div class="h2r sub" style="margin-top:14px"><span>Zielzonen früher <small id="zhSum"></small></span><button type="button" class="q" data-h="hZh" aria-expanded="false" aria-label="Erklärung Zielzonen früher">?</button></div>
+<div class="help" id="hZh" hidden><ul>
+<li>Für jeden vergangenen Tag rechnet die App die Zielzonen nach, die an diesem Tag galten – mit der Mehrheit der acht Zählungen und nur mit den damals bekannten Kursen. Aufgeführt sind die Zeiträume, in denen der Tagesschluss in einer dieser Zonen lag: die letzten fünf, gesucht wird bis zu einem Jahr zurück.</li>
+<li><b>▲ Long-Zielzone</b> = Ziel einer steigenden Welle, <b>▼ Short-Zielzone</b> = Ziel einer fallenden Welle. Darunter: ob die Zone damals zum Hauptszenario oder zur Alternative gehörte, ihre Grenzen, ihre Regel und die gezeigte Zählung.</li>
+<li><b>Kurs damals</b>: Tagesschluss am letzten Tag in der Zone. <b>seither</b>: Änderung von diesem Kurs bis jetzt. „im Bereich“ = der Kurs liegt heute noch darin.</li>
+<li>Es sind die Zonen von damals, nicht die heutigen – eine neue Zählung kann sie inzwischen ersetzt haben. Keine Aussage darüber, ob ein Ziel „funktioniert“ hat, und keine Prognose.</li></ul></div>
+<table id="zhist"><thead><tr><th>Zeitraum</th><th>Zielzone</th><th style="text-align:right">Kurs damals</th><th style="text-align:right">seither</th></tr></thead><tbody></tbody></table>
 </div></details>
 
 <details class="blk" id="b6"><summary><span class="st1">Hintergrund</span><span class="pv" id="pv6"></span></summary>
@@ -316,8 +323,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=17"></script>
-<script src="data.js?v=17"></script>
+<script src="elliott.js?v=18"></script>
+<script src="data.js?v=18"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -487,7 +494,7 @@ function renderPreviews(d, a, sc, w, pct) {
     const i = rows.findIndex(e => e.change || e.weekChange), r0 = rows[0];
     const st = { long: 'Tag Long', short: 'Tag Short', alt: 'Alternative aktiv', none: 'keine Zählung' }[r0.state];
     const wk = { long: 'Woche Long', short: 'Woche Short', open: 'Woche offen', void: 'Woche hinfällig', none: '' }[r0.weekState];
-    $('pv5').textContent = (i < 0 ? 'seit über ' + rows.length + ' Tagen ' : 'seit ' + new Date(rows[i].t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') + [st, wk].filter(Boolean).join(' · ');
+    $('pv5').textContent = (i < 0 ? 'seit über ' + rows.length + ' Tagen ' : 'seit ' + new Date(rows[i].t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') + [st, wk].filter(Boolean).join(' · ') + zoneSuf();
   } else $('pv5').textContent = histCache.busy ? 'wird berechnet …' : '';
   const b = bigCache.b;
   $('pv6').textContent = b ? 'Großes Bild: jetzt ' + EW.pctTxt(b.retrNow) + ' korrigiert (weitester ' + EW.pctTxt(b.retr) + ')' : 'Großes Bild · Hinweise';
@@ -640,16 +647,19 @@ function renderOverview(d, pct, last) {
   $('ovT').tBodies[0].innerHTML = o.rows.map(r => '<tr' + (r.pct === pct ? ' class="cur" aria-current="true"' : '') + '><td>' + r.pct + ' %' + (r.pct === pct ? '<br><small>gezeigt</small>' : '') + '</td><td>' + esc(r.text) + (r.ok && !r.valid ? ' (Regel verletzt)' : '') + '' + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.now).slice(2) : 'keine') + '">' + (r.ok ? ar(r.now) : '–') + '</td><td class="ar" aria-label="' + (r.ok ? arrow(r.mid).slice(2) : 'keine') + '">' + (r.ok ? ar(r.mid) : '–') + '</td></tr>').join('');
 }
 
-let histCache = { key: '', rows: [], busy: false }, histWorker = null, histId = 0;
+let histCache = { key: '', rows: [], busy: false, zones: null, scanned: 0 }, histWorker = null, histId = 0;
 /* Verlauf mit allen Wellengrößen (wie oben) ist rechenintensiv: im Hintergrund rechnen, danach neu anzeigen. */
 function histStart(c, key) {
   const id = ++histId;
-  const fin = rows => { if (histCache.key !== key) return; histCache = { key, rows, busy: false }; if (lastData && lastData.candles === c) render(lastData); };
-  const local = () => setTimeout(() => { try { fin(EW.backfill(c, 60)); } catch (e) { console.error(e); fin([]); } }, 0);
+  const fin = rows => { if (histCache.key !== key) return; histCache = { key, rows, busy: false, zones: histCache.zones, scanned: histCache.scanned }; if (lastData && lastData.candles === c) render(lastData); };
+  const finZ = (zones, scanned) => { if (histCache.key !== key) return; histCache.zones = zones; histCache.scanned = scanned; renderZones(); };
+  const local = () => setTimeout(() => { try { const rows = EW.backfill(c, 60); fin(rows); finZ(EW.zoneEpisodes(rows.map(r => ({ t: r.t, p: r.p, zone: r.zone })), c[c.length - 1].c).slice(0, 5), rows.length); } catch (e) { console.error(e); fin([]); finZ([], 0); } }, 0);
   try {
     if (histWorker) histWorker.terminate(); /* alte Rechnung (anderer Coin) abbrechen */
     histWorker = new Worker('hist.js?v=' + APP_V);
-    histWorker.onmessage = e => { if (e.data.id !== id) return; if (e.data.error) local(); else fin(e.data.rows); };
+    histWorker.onmessage = e => { const m = e.data; if (m.id !== id) return;
+      if (m.error) { if (histCache.busy) local(); else finZ([], 0); }
+      else if (m.rows) fin(m.rows); else if (m.zones) finZ(m.zones, m.scanned); };
     histWorker.onerror = ev => { if (ev.preventDefault) ev.preventDefault(); histWorker = null; local(); };
     histWorker.postMessage({ id, candles: c, days: 60 });
   } catch (e) { histWorker = null; local(); }
@@ -657,7 +667,7 @@ function histStart(c, key) {
 function renderHistory(d) {
   const c = d.candles, key = [c.length, c[c.length - 1].t, c[c.length - 1].c].join('|');
   if (histCache.key !== key) { histCache = { key, rows: [], busy: true }; histStart(c, key); }
-  if (histCache.busy) { $('hist').tBodies[0].innerHTML = '<tr><td colspan="5">Verlauf wird mit allen Wellengrößen nachgerechnet …</td></tr>'; $('histMore').hidden = true; $('hist2').innerHTML = ''; $('histSum').textContent = ''; return; }
+  if (histCache.busy) { $('hist').tBodies[0].innerHTML = '<tr><td colspan="5">Verlauf wird mit allen Wellengrößen nachgerechnet …</td></tr>'; $('histMore').hidden = true; $('hist2').innerHTML = ''; $('histSum').textContent = ''; renderZones(); return; }
   const rows = histCache.rows;
   const ls = (x, cls) => x == null ? '<span class="hl off">–</span>' : '<span class="hl ' + (x === 1 ? 'up">▲ L' : 'dn">▼ S') + '</span>';
   const dayCell = e => e.state === 'alt' ? '<span class="hl alt">Alt. ' + (e.dayDir === 1 ? '▲' : '▼') + '</span>' : ls(e.dayDir);
@@ -671,6 +681,20 @@ function renderHistory(d) {
   $('hist2').innerHTML = rows.slice(14).map(row).join('');
   const ch = rows.filter(e => e.change).length, cw = rows.filter(e => e.weekChange).length;
   $('histSum').textContent = rows.length ? rows.length + ' Tage nachgerechnet (Stand je nach Tagesschluss) · ' + ch + ' Wechsel am Tag · ' + cw + ' Wechsel in der Woche' : '';
+  renderZones();
+}
+const dm = t => { const x = new Date(t); return String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; };
+const zoneSuf = () => { const z = histCache.zones; return z && z.length ? ' · Zielzone ' + (z[0].ongoing ? 'heute' : 'zuletzt ' + dm(z[0].to)) : ''; };
+function renderZones() {
+  const z = histCache.zones, tb = $('zhist').tBodies[0];
+  const pv = $('pv5'); pv.textContent = pv.textContent.replace(/ · Zielzone .*$/, '') + zoneSuf();
+  if (histCache.busy || z == null) { tb.innerHTML = '<tr><td colspan="4">Frühere Zielzonen werden gesucht …</td></tr>'; $('zhSum').textContent = ''; return; }
+  $('zhSum').textContent = z.length ? '· zuletzt ' + (z[0].ongoing ? 'heute (Kurs liegt noch darin)' : 'am ' + dstr(z[0].to)) : '';
+  tb.innerHTML = z.length ? z.map(e => '<tr><td>' + esc(e.days > 1 ? dstr(e.from) + ' – ' + dstr(e.to) : dstr(e.to)) + '<br><small>' + e.days + (e.days === 1 ? ' Tag' : ' Tage') + (e.ongoing ? ', bis heute' : '') + '</small></td>'
+    + '<td><span class="hl ' + (e.dir === 1 ? 'up">▲ Long' : 'dn">▼ Short') + '</span> ' + (e.which === 'main' ? 'Hauptszenario' : 'Alternative') + (e.active ? '' : ' (damals nicht aktiv)')
+    + '<br><small>' + esc(fmt(e.lo) + '–' + fmt(e.hi) + ' · ' + e.label + ' · Zählung ' + e.pct + ' %') + '</small></td>'
+    + '<td class="n">' + esc(fmt(e.p)) + '</td><td class="n">' + (e.ongoing ? 'im Bereich' : esc(pc(e.since))) + '</td></tr>').join('')
+    : '<tr><td colspan="4">In den letzten ' + histCache.scanned + ' Tagen lag der Tagesschluss in keiner damals gültigen Zielzone.</td></tr>';
 }
 
 function draw(d, a) {
@@ -794,7 +818,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 17;
+const APP_V = 18;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}

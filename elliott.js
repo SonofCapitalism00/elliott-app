@@ -575,6 +575,40 @@
     return { day, week: w || null };
   }
 
+  /* Zielzonen passend zum Zustand: Läuft die erwartete Welle noch (kind 'run'), gehört ihre Zone zum Hauptszenario. */
+  function zonesFor(a, sc) {
+    const z = targetZones(a);
+    return z && sc && sc.kind === 'run' ? { key: z.key, main: z.alt, alt: z.main } : z;
+  }
+  /* Lag der Tagesschluss (letzte Kerze von c) in einer der damals gültigen Zielzonen? dir = Richtung der Welle,
+     die in diese Zone läuft (1 = Long-Zielzone, -1 = Short-Zielzone). */
+  function zoneHit(c, mj) {
+    const sc = mj && mj.sc; if (!sc) return null;
+    const z = zonesFor(mj.a, sc); if (!z) return null;
+    const p = c[c.length - 1].c;
+    for (const k of ['main', 'alt']) {
+      const q = z[k];
+      if (q && p >= q.lo && p <= q.hi) return { which: k, dir: sc[k].dir, lo: q.lo, hi: q.hi, label: q.label, active: sc.active === k, pct: mj.pct };
+    }
+    return null;
+  }
+  /* Aufeinanderfolgende Tage in einer Zone (gleiche Art, gleiche Richtung) zu Abschnitten zusammenfassen.
+     hits: [{t, p, zone|null}], neueste zuerst, lückenlos Tag für Tag. Liefert neueste zuerst. */
+  function zoneEpisodes(hits, lastP) {
+    const out = [];
+    let cur = null;
+    hits.forEach((h, i) => {
+      const z = h.zone;
+      if (z && cur && cur.which === z.which && cur.dir === z.dir) { cur.from = h.t; cur.days++; return; }
+      cur = null;
+      if (!z) return;
+      cur = { to: h.t, from: h.t, days: 1, p: h.p, which: z.which, dir: z.dir, lo: z.lo, hi: z.hi, label: z.label, active: z.active, pct: z.pct,
+        since: (lastP - h.p) / h.p, ongoing: i === 0 };
+      out.push(cur);
+    });
+    return out;
+  }
+
   /* Verlauf nachrechnen: je vergangenem Tag nur mit den bis dahin bekannten Tageskerzen. Neueste zuerst. */
   function backfill(candles, days) {
     const n = candles ? candles.length : 0, out = [];
@@ -582,10 +616,10 @@
     const lastP = candles[n - 1].c, DAY = 864e5;
     for (let k = 0; k < Math.min(days || 60, n); k++) {
       const c = candles.slice(0, n - k), x = c[c.length - 1];
-      const mj = majority(c), s = mj.sc;
+      const mj = majority(c), s = mj.sc, zone = zoneHit(c, mj);
       const w = weekState(c, bigPicture(c));
       const st = !s ? 'none' : s.active === 'alt' ? 'alt' : s.main.dir === 1 ? 'long' : 'short';
-      out.push({ t: x.t, p: x.c, today: k === 0, state: st, pct: mj.pct, agree: mj.k, tie: mj.tie, dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
+      out.push({ t: x.t, p: x.c, today: k === 0, state: st, pct: mj.pct, zone, agree: mj.k, tie: mj.tie, dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
         week: w ? w.dir : null, weekState: w ? w.state : 'none', weekText: w ? w.sub : '',
         text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative aktiv: ' + s.alt.text.slice(2) : s.main.text.slice(2)) + ' (Zählung ' + mj.pct + ' %)',
         since: (lastP - x.c) / x.c, change: false, weekChange: false });
@@ -594,5 +628,5 @@
     return out;
   }
 
-  g.EW = { version: 17, majority, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 18, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
