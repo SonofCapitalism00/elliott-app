@@ -342,17 +342,24 @@
       const n = nextOf(key, m.dir), prov = !!pt.prov;
       const confirm = prov ? (pt.type === 'H' ? pt.p * (1 - f) : pt.p * (1 + f)) : null;
       const wn = key === '5' ? 'Welle 5' : 'Welle ' + key;
-      const text = prov
+      let text = prov
         ? wn + ' evtl. bei ' + fmt(pt.p) + ' beendet (bestätigt ' + (pt.type === 'H' ? 'unter ' : 'über ') + fmt(confirm) + ') – dann ' + n.name + ' ' + ri(n.next)
         : wn + ' bei ' + fmt(pt.p) + ' beendet (bestätigt) – ' + n.name + ' ' + ri(n.next) + ' läuft';
-      rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, mid: n.mid, text });
+      /* „jetzt“ = Richtung des Szenarios, das bei dieser Wellengröße gerade gilt (dieselbe Regel wie oben in der App).
+         Läuft eine Welle noch oder ist die Alternative aktiv, kommt die erwartete Welle erst danach. */
+      const s = scenarioState(a, candles, pct);
+      const kind = s ? s.kind : 'next', now = !s ? n.next : s.active === 'alt' ? s.alt.dir : s.main.dir;
+      if (kind === 'run') text = s.main.text.slice(2);
+      else if (kind === 'alt') text = 'Alternative aktiv: ' + s.alt.text.slice(2);
+      rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, kind, now,
+        mid: kind === 'next' ? n.mid : n.next, text });
       const seen = new Set();
       a.signals.map(s => s.p).concat(a.invalid.main != null ? [a.invalid.main] : []).forEach(p => {
         const k = (+p).toPrecision(10); if (seen.has(k)) return; seen.add(k); cnt[k] = (cnt[k] || 0) + 1; });
     }
     const ok = rows.filter(r => r.ok), need = Math.ceil(pcts.length / 2);
-    const near = { up: ok.filter(r => r.next === 1).length, down: ok.filter(r => r.next === -1).length, none: rows.length - ok.length,
-      upUnconf: ok.filter(r => r.next === 1 && r.prov).length, downUnconf: ok.filter(r => r.next === -1 && r.prov).length };
+    const near = { up: ok.filter(r => r.now === 1).length, down: ok.filter(r => r.now === -1).length, none: rows.length - ok.length,
+      upUnconf: ok.filter(r => r.now === 1 && r.prov).length, downUnconf: ok.filter(r => r.now === -1 && r.prov).length };
     const mid = { up: ok.filter(r => r.mid === 1).length, down: ok.filter(r => r.mid === -1).length };
     const levels = Object.keys(cnt).map(k => ({ p: +k, n: cnt[k] })).filter(l => l.n >= need && l.p > 0).sort((x, y) => y.p - x.p);
     return { rows, near, mid, levels, total: pcts.length, last };
@@ -477,6 +484,25 @@
     return res;
   }
 
+  /* Führendes Szenario: Sieht die Mehrheit der Wellengrößen (o aus overview, Spalte „jetzt“) die Richtung
+     des anderen Szenarios, rückt dieses nach vorn (active wechselt, lead = true). Bei Gleichstand bleibt die Zählung.
+     count = was die Zählung der gewählten Wellengröße allein ergibt; agree = Zustimmung zum vorn stehenden Szenario. */
+  function applyLead(sc, o, pct) {
+    if (!sc || !o) return sc;
+    const n = o.near.up + o.near.down;
+    sc.count = sc.active; sc.lead = false;
+    if (!n) return sc;
+    const cnt = d => (d === 1 ? o.near.up : o.near.down), oth = sc.active === 'alt' ? 'main' : 'alt';
+    const k = cnt(sc[sc.active].dir), k2 = cnt(sc[oth].dir);
+    sc.agree = { k, n, total: o.total };
+    if (!(k2 > k)) return sc;
+    const C = sc[sc.active], L = sc[oth], ri = x => (x === 1 ? '▲ aufwärts' : '▼ abwärts');
+    sc.active = oth; sc.lead = true; sc.agree = { k: k2, n, total: o.total };
+    sc.line = { text: 'führt, weil ' + k2 + ' von ' + o.total + ' Wellengrößen jetzt ' + ri(L.dir) + ' sehen · laut Zählung bei ' + pct + ' % allein gälte '
+      + (sc.count === 'alt' ? 'die Alternative' : 'das Hauptszenario') + ' (' + C.text.slice(2) + ')', p: null };
+    return sc;
+  }
+
   /* Übergeordnete Richtung (Woche) aus dem Großen Bild: Wie weit ist die Korrektur des großen Impulses?
      Nur Kerzen bis zum jeweiligen Tag (kein Vorgriff). */
   /* Woche = Richtung der NÄCHSTEN großen Welle (dieselbe Regel wie beim Tag).
@@ -551,23 +577,25 @@
   }
 
   /* Verlauf nachrechnen: je vergangenem Tag nur mit den bis dahin bekannten Tageskerzen. Neueste zuerst. */
-  function backfill(candles, pct, days) {
+  function backfill(candles, pct, days, lead) {
     const n = candles ? candles.length : 0, out = [];
     if (!n) return out;
     const lastP = candles[n - 1].c, DAY = 864e5;
     for (let k = 0; k < Math.min(days || 60, n); k++) {
       const c = candles.slice(0, n - k), x = c[c.length - 1];
       const a = analyze(c, pct), s = scenarioState(a, c, pct, k ? x.t + DAY : undefined);
+      if (lead && s) applyLead(s, overview(c), pct);
       const w = weekState(c, bigPicture(c));
       const st = !s ? 'none' : s.active === 'alt' ? 'alt' : s.main.dir === 1 ? 'long' : 'short';
-      out.push({ t: x.t, p: x.c, today: k === 0, state: st, dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
+      const pre = s && s.lead ? (s.active === 'alt' ? 'Alternative führt' : 'Hauptszenario führt') + ' (' + s.agree.k + ' von ' + s.agree.total + ' Wellengrößen): ' : '';
+      out.push({ t: x.t, p: x.c, today: k === 0, state: st, lead: !!(s && s.lead), dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
         week: w ? w.dir : null, weekState: w ? w.state : 'none', weekText: w ? w.sub : '',
-        text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative aktiv: ' + s.alt.text.slice(2) : s.main.text.slice(2)),
+        text: !s ? 'keine Zählung' : pre + (s.active === 'alt' ? (pre ? '' : 'Alternative aktiv: ') + s.alt.text.slice(2) : s.main.text.slice(2)),
         since: (lastP - x.c) / x.c, change: false, weekChange: false });
     }
     for (let i = 0; i < out.length - 1; i++) { out[i].change = out[i].state !== out[i + 1].state || out[i].dayDir !== out[i + 1].dayDir; out[i].weekChange = out[i].weekState !== out[i + 1].weekState; }
     return out;
   }
 
-  g.EW = { version: 15, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 16, applyLead, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
