@@ -633,5 +633,5 @@
     return out;
   }
 
-  g.EW = { version: 19, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 20, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

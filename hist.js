@@ -1,7 +1,7 @@
 /* Rechnet den Verlauf (60 Tage, Mehrheit der 8 Zählungen) und frühere Zielzonen im Hintergrund, damit die Seite nicht stockt.
    1. Nachricht: rows (Verlauf). 2. Nachricht: zones (Zielzonen-Abschnitte), Suche bis 365 Tage zurück,
    Abbruch sobald 5 abgeschlossene Abschnitte gefunden sind. */
-importScripts('elliott.js?v=19');
+importScripts('elliott.js?v=20');
 self.onmessage = e => {
   const { id, candles, days } = e.data;
   try {
