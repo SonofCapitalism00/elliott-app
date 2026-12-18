@@ -443,6 +443,11 @@
     const curW = W.cur.replace(/^der /, ''), runDir = isH ? 1 : -1;
     const nxName = W.nxt ? W.nxt + ' ' + ri(nx) : (nx === 1 ? 'Anstieg' : 'Rückgang');
     const res = { active: 'main', kind, key: String(key), main: { dir: nx }, alt: { dir: -nx }, conf, confSide: back, pt: pt.p, fx: {}, tag: {}, hide: [] };
+    /* Namen für Chart-Beschriftungen: cur = Welle am letzten Zählpunkt, next = Welle danach (lang mit Artikel, S = kurz). */
+    const is5 = String(key) === '5', nNew = 'neuer ' + (nx === 1 ? 'Anstieg' : 'Rückgang');
+    res.names = { cur: W.cur, curS: is5 ? 'Impuls' : String(key), next: W.nxt ? (is5 ? 'die Korrektur' : W.nxt) : 'ein ' + nNew,
+      nextS: W.nxt ? (is5 ? 'Korrektur' : W.nxt.split(' ').pop()) : nNew, ext, beyond };
+    res.names.nextD = res.names.next + (W.nxt ? ' ' + ri(nx) : '');
     res.main.text = ar(nx) + nxName + ': ' + W.curN + ' bei ' + fmt(pt.p) + ' beendet';
     res.main.cond = 'gilt, solange kein neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ' entsteht';
     res.alt.text = ar(-nx) + curW + ' läuft weiter (neues ' + ext + ' ' + beyond + ' ' + fmt(pt.p) + ')';
@@ -628,5 +633,5 @@
     return out;
   }
 
-  g.EW = { version: 18, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 19, majority, zonesFor, zoneHit, zoneEpisodes, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

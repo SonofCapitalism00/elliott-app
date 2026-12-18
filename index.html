@@ -122,6 +122,7 @@ summary:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-radi
 .cw.full{position:fixed;inset:0;z-index:50;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column}
 .cw.full .chart{flex:1;height:auto;min-height:0}
 .cw.full .legend{display:none}
+.cline{margin:8px 0 2px;font-size:14px;line-height:1.45;color:var(--ink)}.cnote{margin:6px 0 0;font-size:12px;color:var(--mut)}.cw.full .cline,.cw.full .cnote{display:none}
 body.lock{overflow:hidden}
 #hist td,#hist2 td{font-size:14px}
 tr.hm td{border-bottom:none;padding-bottom:2px}
@@ -207,22 +208,21 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
   <div class="seg" role="group" aria-label="Chart wählen"><button type="button" id="tabD" aria-pressed="true">Tag</button><button type="button" id="tabW" aria-pressed="false">Woche</button></div>
   <button type="button" class="q" data-h="hChart" aria-expanded="false" aria-label="Erklärung Chart">?</button></div>
 <div class="help" id="hChart" hidden><ul>
-<li><b>Tag</b>: Tagesschlusskurse der aktuellen Welle. Ziffern und Buchstaben = Wendepunkte der Zählung, dieselben Namen wie im Text oben. Dünne waagerechte Linien: links steht, was dort passiert, rechts der Kurs (z. B. „Alternative aktiv unter X“, „nächste Marke“). Rechts von „heute“: mögliche Wege beider Szenarien bis in ihre Zielzone – nur eine Skizze ohne Zeitmaßstab; <b style="color:var(--main)">orange</b> = Hauptszenario, <b style="color:var(--alt)">blau</b> = Alternative.</li>
-<li><b>Zielzonen</b> (rechts von „heute“, getönte Bänder): <b style="color:var(--main)">orange</b> = wohin die nächste Welle laut Hauptszenario üblicherweise läuft, <b style="color:var(--alt)">blau</b> = wohin die Alternative üblicherweise läuft. Abgeleitet nur aus üblichen Fibonacci-Verhältnissen der Zählung; gestrichelt = unsicherste Zone. Liegt eine Zone außerhalb des Bildes, steht am Rand ein Pfeil ↑/↓ mit den Kursen. Keine Prognose, kein Zeitpunkt.</li>
+<li><b>Tag</b>: Der Satz über dem Chart sagt in einem Satz, was gerade läuft und was als Nächstes zählt. „Aktuelle Welle“ beginnt beim Wendepunkt vor der laufenden Bewegung, damit man sieht, woher sie kommt; sehr weit entfernte ältere Kurse werden oben/unten abgeschnitten (Pfeil ↑/↓ am Punkt).</li>
+<li><b>Punkte</b>: Ziffern und Buchstaben = Wendepunkte der Zählung, dieselben Namen wie im Text oben. „läuft“ = diese Welle ist noch nicht zu Ende; „?“ = Wendepunkt noch unbestätigt.</li>
+<li><b>Waagerechte Linien</b> (höchstens drei): links steht, was dort passiert, rechts der Kurs – z. B. „Hoch von Welle A – hält es 2 Tage, beginnt Gegenbewegung B“.</li>
+<li><b>Rechts von „heute“</b>: mögliche Wege ohne Zeitmaßstab. Jede Zielzone ist danach benannt, was dort passiert („Ziel, wenn Welle A weiterläuft“ / „Ziel, wenn Gegenbewegung B beginnt“). <b style="color:var(--main)">Orange, gepunktet</b> = Hauptszenario, <b style="color:var(--alt)">blau, gestrichelt</b> = Alternative. Die nähere Zone ist kräftiger getönt. Zonen mehr als ±50 % vom Kurs stehen nur als Pfeil am Rand. Erfüllt keine Zählung alle Regeln, gibt es keine Skizze.</li>
+<li><b>Zielzonen</b> sind übliche Bereiche aus Fibonacci-Verhältnissen der Zählung – keine Prognose, kein Zeitpunkt.</li>
 <li><b>Woche</b>: Wochenschlusskurse mit der ganzen gezeigten Zählung (Wellengröße <span class="pctNow">15 %</span>): Start, 1–5, A-B-C. Das graue Band ist die übliche Endzone (38,2–78,6 %) der großen Korrektur aus dem Großen Bild. Hinweis: Der Wochenchart zeigt die gezeigte Zählung des Tages; die Wochen-Richtung stammt aus dem Großen Bild (Block „Hintergrund“) und benennt ihre Wellen als „große Welle A/B/C“.</li></ul></div>
 <div class="cw" id="cwD">
 <div class="zoom" id="zD" role="group" aria-label="Zeitraum Tageschart">
   <button type="button" data-z="30">1 M</button><button type="button" data-z="90">3 M</button><button type="button" data-z="180">6 M</button><button type="button" data-z="365">1 J</button><button type="button" data-z="auto">aktuelle Welle</button>
   <span class="sp"></span><button type="button" class="fs" aria-pressed="false">⤢ Vollbild</button>
 </div>
-<div class="legend">
-  <span><i style="border-color:var(--price)"></i>Tagesschluss</span>
-  <span class="lgS"><i style="border-top-style:dotted;border-color:var(--main)"></i>Hauptszenario</span>
-  <span class="lgS"><i style="border-top-style:dashed;border-color:var(--alt)"></i>Alternative</span>
-  <span><i class="sw"></i>Zielzone Haupt</span>
-  <span><i class="sw a"></i>Zielzone Alt.</span>
-</div>
-<div class="chart"><canvas id="cD" role="img" aria-label="Tagesschlusskurse mit Unterwellen, wichtigen Kursen und zwei schematischen Szenarien"></canvas></div>
+<p class="cline" id="cLine"></p>
+<div class="legend" id="lgD"><span><i style="border-color:var(--price)"></i>Tagesschluss</span></div>
+<div class="chart"><canvas id="cD" role="img" aria-label="Tagesschlusskurse mit Wendepunkten, der entscheidenden Kursmarke, Zielzonen und möglichen Wegen"></canvas></div>
+<p class="cnote" id="cNote"></p>
 </div>
 <div class="cw" id="cwW" hidden>
 <div class="zoom" id="zW" role="group" aria-label="Zeitraum Wochenchart">
@@ -323,8 +323,8 @@ details.inner>summary{font-size:14px;color:var(--mut)}details.inner>summary::bef
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="elliott.js?v=18"></script>
-<script src="data.js?v=18"></script>
+<script src="elliott.js?v=19"></script>
+<script src="data.js?v=19"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -697,57 +697,95 @@ function renderZones() {
     : '<tr><td colspan="4">In den letzten ' + histCache.scanned + ' Tagen lag der Tagesschluss in keiner damals gültigen Zielzone.</td></tr>';
 }
 
+/* Ein Satz in Alltagssprache über dem Tageschart (aus dem Szenario-Zustand). */
+function chartLine(sc, zf, fz) {
+  if (!sc || !sc.names) return '';
+  const n = sc.names, cap = t => t.charAt(0).toUpperCase() + t.slice(1), ri = x => (x === 1 ? 'aufwärts' : 'abwärts');
+  const rg = z => (z ? ' – übliche Zone ' + fz(z.lo) + '–' + fz(z.hi) : '');
+  if (sc.kind === 'run') return cap(n.cur) + ' ' + ri(sc.main.dir) + ' läuft, bisher bis ' + fmt(sc.pt) + '. Hält dieses ' + n.ext + ' 2 Tage, beginnt ' + n.nextD + rg(zf('alt')) + '.';
+  if (sc.kind === 'alt') return 'Neues ' + n.ext + ' bei ' + fmt(sc.pt) + ': ' + n.cur + ' läuft weiter (Alternative aktiv)' + rg(zf('alt')) + '. Hält das ' + n.ext + ' 2 Tage, gilt wieder das Hauptszenario: ' + n.nextD + '.';
+  return cap(n.cur) + ' endete bei ' + fmt(sc.pt) + ' (' + n.ext + '). Als Nächstes erwartet die Zählung: ' + n.nextD + rg(zf('main')) + '. Ein neues ' + n.ext + ' ' + n.beyond + ' ' + fmt(sc.pt) + ' hieße: ' + n.cur + ' läuft weiter.';
+}
+
 function draw(d, a) {
   charts.forEach(c => c.destroy()); charts = [];
   const ink = css('--ink'), mut = css('--mut'), line = css('--line'), price = css('--price'), cMain = css('--main'), cAlt = css('--alt'), bg = css('--bg'), card = css('--card');
   const m = a.main, C = d.candles, DAY = 864e5, lastT = C[C.length - 1].t;
   const fullD = $('cwD').classList.contains('full'), fullW = $('cwW').classList.contains('full');
-  const narrow = innerWidth < 640 && !fullD;
-  const autoP = m ? (m.w.B || (m.w.A ? m.w[5] : m.w[4])) : null;
-  const startT = zoomD === 'auto' ? (autoP ? autoP.t - 30 * DAY : C[Math.max(0, C.length - 120)].t) : lastT - (+zoomD) * DAY;
-  const D = C.filter(x => x.t >= startT);
+  const narrow = innerWidth < 640 && !fullD, auto = zoomD === 'auto';
+  /* „aktuelle Welle“: ab dem Zählpunkt VOR der laufenden Bewegung (Zusammenhang), y-Skala aber auf die laufende Bewegung (focP) bezogen. */
+  const autoP = m ? (m.w.C ? m.w.A : m.w.B ? m.w[5] : m.w.A ? m.w[4] : (m.w[3] || m.w[4])) : null;
+  const focP = m ? (m.w.C ? m.w.B : m.w.B ? m.w.A : m.w.A ? m.w[5] : m.w[4]) : null;
+  const startT = auto ? (autoP ? autoP.t - 5 * DAY : C[Math.max(0, C.length - 120)].t) : lastT - (+zoomD) * DAY;
+  let D = C.filter(x => x.t >= startT);
+  const sc = d.sc, kind = sc ? sc.kind : 'next', nm = sc && sc.names, last0 = C[C.length - 1].c;
+  const tz = zonesOf(a, sc);
+  /* Zone gehört zur Welle am letzten Zählpunkt („läuft weiter“) oder zur nächsten Welle („beginnt“). */
+  const what = k => ((k === 'main') === (kind === 'run') ? 'cur' : 'next');
+  const zName = (k, short) => !nm ? (k === 'main' ? 'Hauptszenario' : 'Alternative')
+    : what(k) === 'cur' ? (short ? nm.curS + ' läuft weiter' : 'wenn ' + nm.cur + ' weiterläuft') : (short ? nm.nextS + ' beginnt' : 'wenn ' + nm.next + ' beginnt');
+  const nearZ = z => z.lo >= last0 * 0.5 && z.hi <= last0 * 1.5;
+  const zl = tz ? [['main', tz.main], ['alt', tz.alt]].filter(z => z[1]).map(([k, z]) => ({ k, z, far: !nearZ(z), dist: Math.abs((z.lo + z.hi) / 2 - last0) })).sort((p, q) => p.dist - q.dist) : [];
+  zl.forEach((e, i) => { e.rank = i; });
+  const sketch = zl.length > 0 && !!a.mainValid;
+  const levels = [];
+  const ptHi = sc ? sc.confSide === 'unter' : (m ? m.dir === -1 : false); /* letzter Zählpunkt ist ein Hoch */
+  const beyondW = ptHi ? 'darüber' : 'darunter', againstW = ptHi ? 'darunter' : 'darüber';
+  const runTxt = !nm ? (narrow ? 'Welle bisher bis' : 'laufende Welle – bisher bis hier')
+    : narrow ? nm.ext + ' · 2 Tage → ' + nm.nextS + ' beginnt'
+    : (nm.cur === 'der Impuls' ? nm.ext + ' des Impulses' : nm.ext + ' von ' + nm.cur) + ' – hält es 2 Tage, beginnt ' + nm.next;
+  if (a.invalid.alt != null && kind !== 'run') levels.push([a.invalid.alt, kind === 'alt' ? (narrow ? 'gegen Alt. ' + againstW : 'spricht gegen die Alternative: ' + againstW) : (narrow ? 'Alt. unwahrsch. ' + againstW : 'Alternative unwahrscheinlich ' + againstW), cAlt]);
+  if (a.invalid.main != null) levels.push([a.invalid.main, kind === 'run' ? runTxt : kind === 'alt' ? (narrow ? 'neues ' + (ptHi ? 'Hoch' : 'Tief') + ' · Alt. aktiv' : 'neues ' + (ptHi ? 'Hoch' : 'Tief') + ' – Alternative aktiv') : (narrow ? 'Alt. aktiv ' + beyondW : 'Alternative aktiv ' + beyondW), kind === 'run' ? cMain : cAlt]);
+  const TAGC = { 'pro-main': cMain, 'contra-alt': cMain, warn: css('--warn'), 'pro-alt': cAlt };
+  const nx = a.signals.filter(s => s.kind !== 'mark' && !(sc && sc.hide.includes(s.kind))).sort((x, y) => Math.abs(x.dist) - Math.abs(y.dist))[0];
+  if (nx && levels.length < 3 && !levels.some(l => Math.abs(l[0] - nx.p) / nx.p < 0.01)) levels.push([nx.p, narrow ? 'nächste Marke' : 'nächste Marke: ' + nx.text, (sc && sc.tag[nx.kind]) ? cMain : (TAGC[nx.kind] || mut)]);
+  /* y-Skala: laufende Bewegung + nahe Marken + nahe Zonen; ältere Kurse höchstens 1,5 Spannweiten darüber hinaus (Rest wird abgeschnitten). */
+  const inPct = v => v >= last0 * 0.5 && v <= last0 * 1.5;
+  const core = D.filter(x => !auto || !focP || x.t >= focP.t - DAY * 0.6).map(x => x.c)
+    .concat(levels.map(l => l[0]).filter(inPct)).concat(zl.filter(e => !e.far).flatMap(e => [e.z.lo, e.z.hi]));
+  let ymin = Math.min(...core), ymax = Math.max(...core); const span = (ymax - ymin) || ymax * 0.05, allC = D.map(x => x.c);
+  ymin = Math.max(Math.min(ymin, ...allC), ymin - 2 * span); ymax = Math.min(Math.max(ymax, ...allC), ymax + 2 * span);
+  const pad = (ymax - ymin) * 0.1, yLo = ymin - pad, yHi = ymax + pad;
+  /* Tage, deren Kurs ganz außerhalb der Skala liegt, am Anfang weglassen (der Startpunkt bleibt als Randmarke ↑/↓ sichtbar). */
+  if (auto) { const fi = D.findIndex(x => x.c >= yLo && x.c <= yHi); if (fi > 3) D = D.slice(fi - 2); }
   const lab = D.map(x => x.t);
-  const tz = zonesOf(a, d.sc), zl = tz ? [['main', tz.main], ['alt', tz.alt]].filter(z => z[1]) : [];
-  const futureN = (a.scenarios || zl.length) ? Math.min(45, Math.max(12, Math.round(D.length * 0.35))) : 0, nowI = D.length - 1;
+  const futureN = zl.length ? Math.min(45, Math.max(12, Math.round(D.length * 0.35))) : 0, nowI = D.length - 1;
   for (let k = 1; k <= futureN; k++) lab.push(D[nowI].t + k * DAY);
   const close = lab.map((t, i) => i < D.length ? D[i].c : null);
-  const path = pts => { const arr = lab.map(() => null); if (!pts) return arr; const n = pts.length - 1; pts.forEach((p, k) => { arr[nowI + Math.round(k * futureN / n)] = p.p; }); return arr; };
   const idxOf = (labels, t) => { if (t < labels[0] - DAY * 0.6) return -1; let i = labels.findIndex(x => Math.abs(x - t) < DAY * 0.6); if (i < 0) i = labels.findIndex(x => x >= t); return i; };
 
   const pivs = [];
-  if (m) ['s', 1, 2, 3, 4, 5, 'A', 'B', 'C'].forEach(j => { const p = m.w[j]; if (p && p.t >= startT) pivs.push({ t: p.t, id: (j === 's' ? 'Start' : String(j)) + (p.prov ? '?' : ''), p: p.p, up: p.type === 'H' }); });
+  if (m) ['s', 1, 2, 3, 4, 5, 'A', 'B', 'C'].forEach(j => { const p = m.w[j]; if (p && p.t >= startT) pivs.push({ t: p.t, id: (j === 's' ? 'Start' : String(j)) + (p.prov ? (kind === 'run' && sc && String(j) === sc.key ? ' läuft' : '?') : ''), p: p.p, up: p.type === 'H' }); });
   a.sub.labels.forEach(l => { if (!pivs.some(q => Math.abs(q.t - l.t) < DAY * 0.6)) pivs.push({ t: l.t, id: l.text, p: l.p, up: l.type === 'H' }); });
-  pivs.forEach(p => { const i = idxOf(lab, p.t); p.i = i; p.y = i >= 0 && i < D.length ? D[i].c : p.p; });
+  pivs.forEach(p => { const i = idxOf(lab, p.t); p.i = i < 0 && p.t >= startT ? 0 : i; p.y = i >= 0 && i < D.length ? D[i].c : p.p; });
 
-  const levels = [];
-  const sc = d.sc, kind = sc ? sc.kind : 'next';
-  const ptHi = sc ? sc.confSide === 'unter' : (m ? m.dir === -1 : false); /* letzter Zählpunkt ist ein Hoch */
-  const beyondW = ptHi ? 'darüber' : 'darunter', againstW = ptHi ? 'darunter' : 'darüber';
-  if (a.invalid.alt != null && kind !== 'run') levels.push([a.invalid.alt, kind === 'alt' ? (narrow ? 'gegen Alt. ' + againstW : 'spricht gegen die Alternative: ' + againstW) : (narrow ? 'Alt. unwahrsch. ' + againstW : 'Alternative unwahrscheinlich ' + againstW), cAlt]);
-  if (a.invalid.main != null) levels.push([a.invalid.main, kind === 'run' ? (narrow ? 'Welle bisher bis' : 'laufende Welle – bisher bis hier') : kind === 'alt' ? (narrow ? 'neues ' + (ptHi ? 'Hoch' : 'Tief') + ' · Alt. aktiv' : 'neues ' + (ptHi ? 'Hoch' : 'Tief') + ' – Alternative aktiv') : (narrow ? 'Alt. aktiv ' + beyondW : 'Alternative aktiv ' + beyondW), kind === 'run' ? cMain : cAlt]);
-  const TAGC = { 'pro-main': cMain, 'contra-alt': cMain, warn: css('--warn'), 'pro-alt': cAlt };
-  const nx = a.signals.filter(s => s.kind !== 'mark' && !(sc && sc.hide.includes(s.kind))).sort((x, y) => Math.abs(x.dist) - Math.abs(y.dist))[0];
-  if (nx && !levels.some(l => Math.abs(l[0] - nx.p) / nx.p < 0.002)) levels.push([nx.p, narrow ? 'nächste Marke' : 'nächste Marke: ' + nx.text, (sc && sc.tag[nx.kind]) ? cMain : (TAGC[nx.kind] || mut)]);
-  const last0 = C[C.length - 1].c, inR = z => z.lo >= last0 * 0.6 && z.hi <= last0 * 1.6;
-  const ys = close.filter(v => v != null).concat(levels.map(l => l[0])).concat(zl.filter(z => inR(z[1])).flatMap(z => [z[1].lo, z[1].hi])).concat(a.scenarios ? a.scenarios.main.concat(a.scenarios.alt).map(p => p.p) : []);
-  const ymin = Math.min(...ys), ymax = Math.max(...ys), pad = (ymax - ymin) * 0.1;
+  /* Skizze: heute → Mitte der Zone; liegt die Zone außerhalb, endet der Weg am Rand. */
+  const path = e => { const arr = lab.map(() => null); if (!e || !sketch) return arr;
+    const t = Math.min(yHi - pad * 0.4, Math.max(yLo + pad * 0.4, (e.z.lo + e.z.hi) / 2)), s0 = D[nowI].c, q1 = s0 + (t - s0) * 0.55, q2 = q1 - (q1 - s0) * 0.3;
+    [s0, q1, q2, t].forEach((v, k) => { arr[nowI + Math.round(k * futureN / 3)] = v; }); return arr; };
+  const zM = zl.find(e => e.k === 'main'), zA = zl.find(e => e.k === 'alt');
+  const fz = v => Math.abs(v) >= 100 ? fmt(v) : v.toLocaleString('de-DE', { maximumSignificantDigits: 3, minimumSignificantDigits: 3 });
+  const pc0 = v => (v > 0 ? '+' : '') + Math.round(v * 100).toLocaleString('de-DE') + ' %';
+  const pcR = z => { const p1 = (z.lo - last0) / last0, p2 = (z.hi - last0) / last0; return p1 > 0 ? pc0(p1) + ' bis ' + pc0(p2) : p2 < 0 ? pc0(p2) + ' bis ' + pc0(p1) : 'um den Kurs'; };
 
   const boxes = [];
   const free = (x0, y0, w, h) => !boxes.some(b => x0 < b.x + b.w && x0 + w > b.x && y0 < b.y + b.h && y0 + h > b.y);
   const pivPlugin = (list, labels, compact) => ({ id: 'piv', afterDatasetsDraw(c) {
     const x = c.ctx, sx = c.scales.x, sy = c.scales.y, ar = c.chartArea; x.save();
     list.forEach(p => { if (p.i < 0) return;
-      const px = sx.getPixelForValue(p.i), py = sy.getPixelForValue(p.y);
+      const px = sx.getPixelForValue(p.i); let py = sy.getPixelForValue(p.y), arw = '';
+      if (py < ar.top) { py = ar.top + 3; arw = '↑ '; } else if (py > ar.bottom) { py = ar.bottom - 3; arw = '↓ '; }
+      const id = arw + p.id;
       x.fillStyle = price; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill(); x.strokeStyle = bg; x.lineWidth = 2; x.stroke();
-      x.font = '700 13px Manrope, sans-serif'; const w1 = x.measureText(p.id).width;
+      x.font = '700 13px Manrope, sans-serif'; const w1 = x.measureText(id).width;
       x.font = '11px Manrope, sans-serif'; const w2 = compact ? 0 : x.measureText(fmt(p.p)).width;
       const w = Math.max(w1, w2) + 6, h = compact ? 15 : 28;
       const cx = Math.min(Math.max(px, ar.left + w / 2), ar.right - w / 2);
       const tries = p.up ? [-h - 8, -h - 24, 8, -h - 40] : [8, 24, -h - 8, 40];
       let top = null; for (const dy of tries) { const y0 = py + dy; if (y0 >= ar.top - 14 && y0 + h <= ar.bottom + 4 && free(cx - w / 2, y0, w, h)) { top = y0; break; } }
-      if (top == null) { top = py + (p.up ? -20 : 6); x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.textAlign = 'center'; x.fillText(p.id, cx, top + 12); boxes.push({ x: cx - w1 / 2, y: top, w: w1, h: 14 }); return; }
+      if (top == null) { top = py + (p.up ? -20 : 6); x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.textAlign = 'center'; x.fillText(id, cx, top + 12); boxes.push({ x: cx - w1 / 2, y: top, w: w1, h: 14 }); return; }
       boxes.push({ x: cx - w / 2, y: top, w, h });
-      x.textAlign = 'center'; x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.fillText(p.id, cx, top + 12);
+      x.textAlign = 'center'; x.font = '700 13px Manrope, sans-serif'; x.fillStyle = ink; x.fillText(id, cx, top + 12);
       if (!compact) { x.font = '11px Manrope, sans-serif'; x.fillStyle = mut; x.fillText(fmt(p.p), cx, top + 25); } });
     x.restore(); } });
   const lvlPlugin = { id: 'lvl', beforeDatasetsDraw(c) {
@@ -756,50 +794,61 @@ function draw(d, a) {
     [...levels].sort((p, q) => q[0] - p[0]).forEach(([v, t, color]) => { const py = sy.getPixelForValue(v); if (py < ar.top || py > ar.bottom) return;
       x.globalAlpha = 0.75; x.lineWidth = 1; x.strokeStyle = color; x.beginPath(); x.moveTo(ar.left, py); x.lineTo(ar.right, py); x.stroke(); x.globalAlpha = 1;
       const txt = fmt(v); const tw = x.measureText(txt).width + 10;
-      let rx = ar.right; pills.filter(q => Math.abs(q.y - py) < 17).forEach(q => { rx = Math.min(rx, q.x - 4); });
-      pills.push({ x: rx - tw, y: py });
-      x.fillStyle = color; x.beginPath(); x.roundRect(rx - tw, py - 8, tw, 16, 4); x.fill();
-      x.fillStyle = bg; x.textAlign = 'center'; x.fillText(txt, rx - tw / 2, py + 4);
-      const clash = used.some(u => Math.abs(u - py) < 13);
-      x.fillStyle = color; x.textAlign = 'left'; x.fillText(t, ar.left + 4, clash ? py + 13 : py - 4); used.push(clash ? py + 9 : py);
-      boxes.push({ x: rx - tw, y: py - 8, w: tw, h: 16 }); boxes.push({ x: ar.left, y: (clash ? py + 2 : py - 15), w: x.measureText(t).width + 8, h: 13 }); });
+      let lx = ar.left + 2; pills.filter(q => Math.abs(q.y - py) < 17).forEach(q => { lx = Math.max(lx, q.x + q.w + 4); });
+      pills.push({ x: lx, y: py, w: tw });
+      x.fillStyle = color; x.beginPath(); x.roundRect(lx, py - 8, tw, 16, 4); x.fill();
+      x.fillStyle = bg; x.textAlign = 'center'; x.fillText(txt, lx + tw / 2, py + 4);
+      const clash = used.some(u => Math.abs(u - py) < 13), tx = lx + tw + 5;
+      x.fillStyle = color; x.textAlign = 'left'; x.fillText(t, tx, clash ? py + 13 : py - 4); used.push(clash ? py + 9 : py);
+      boxes.push({ x: lx, y: py - 8, w: tw, h: 16 }); boxes.push({ x: tx - 2, y: (clash ? py + 2 : py - 15), w: x.measureText(t).width + 6, h: 13 }); });
     x.restore(); } };
   const futPlugin = { id: 'fut', beforeDatasetsDraw(c) {
     if (!futureN) return; const x = c.ctx, sx = c.scales.x, ar = c.chartArea, px = sx.getPixelForValue(nowI); x.save();
     x.fillStyle = card; x.fillRect(px, ar.top, ar.right - px, ar.bottom - ar.top);
     x.strokeStyle = mut; x.lineWidth = 1; x.beginPath(); x.moveTo(px, ar.top); x.lineTo(px, ar.bottom); x.stroke();
     x.fillStyle = mut; x.font = '600 11px Manrope, sans-serif'; x.textAlign = 'left'; x.fillText('heute', px + 4, ar.bottom - 6);
-    x.textAlign = 'right'; const lbl = a.scenarios ? (narrow ? 'Skizze' : 'Szenario (schematisch)') : 'Zielzonen'; x.fillText(lbl, ar.right - 4, ar.top + 11); boxes.push({ x: ar.right - 8 - x.measureText(lbl).width, y: ar.top, w: x.measureText(lbl).width + 8, h: 14 }); boxes.push({ x: px, y: ar.bottom - 18, w: 40, h: 18 }); x.restore(); } };
+    x.textAlign = 'right'; const lbl = narrow ? 'mögl. Wege' : 'mögliche Wege · ohne Zeitmaßstab'; x.fillText(lbl, ar.right - 4, ar.top + 11); boxes.push({ x: ar.right - 8 - x.measureText(lbl).width, y: ar.top, w: x.measureText(lbl).width + 8, h: 14 }); boxes.push({ x: px, y: ar.bottom - 18, w: 40, h: 18 });
+    if (!sketch) { x.textAlign = 'center'; x.font = '600 10px Manrope, sans-serif'; const cxm = (px + ar.right) / 2, cym = (ar.top + ar.bottom) / 2; x.fillText('Zählung unsicher', cxm, cym); x.fillText('– keine Skizze', cxm, cym + 12); }
+    x.restore(); } };
   const tzPlugin = { id: 'tz', beforeDatasetsDraw(c) {
-    if (!zl.length || !futureN) return; const x = c.ctx, sy = c.scales.y, sx = c.scales.x, ar = c.chartArea, px = sx.getPixelForValue(nowI) + 2; x.save();
-    x.font = '600 11px Manrope, sans-serif'; x.textAlign = 'left';
-    zl.forEach(([k, z]) => { const col = k === 'main' ? cMain : cAlt, nm = (k === 'main' ? (narrow ? 'Ziel Haupt ' : 'Zielzone Haupt ') : (narrow ? 'Ziel Alt. ' : 'Zielzone Alt. ')) + fmt(z.lo) + '–' + fmt(z.hi);
-      const yT = sy.getPixelForValue(z.hi), yB = sy.getPixelForValue(z.lo);
-      if (yB < ar.top || yT > ar.bottom) { const up = yB < ar.top; x.fillStyle = col; const lines = [(up ? '↑ ' : '↓ ') + (k === 'main' ? 'Ziel Haupt' : 'Ziel Alt.'), fmt(z.lo) + '–' + fmt(z.hi)];
-        const yy = up ? ar.top + 28 + (k === 'alt' ? 26 : 0) : ar.bottom - 34 - (k === 'alt' ? 26 : 0); x.font = '600 10px Manrope, sans-serif';
-        lines.forEach((s, j) => x.fillText(s, px + 3, yy + j * 12)); x.font = '600 11px Manrope, sans-serif'; boxes.push({ x: px, y: yy - 10, w: ar.right - px, h: 26 }); return; }
-      const y1 = Math.max(ar.top, yT), y2 = Math.min(ar.bottom, yB);
-      const part = yT < ar.top || yB > ar.bottom;
-      x.globalAlpha = 0.18; x.fillStyle = col; x.fillRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.globalAlpha = 1;
-      x.strokeStyle = col; x.lineWidth = 1; x.setLineDash(z.dashed ? [4, 3] : []); x.strokeRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.setLineDash([]);
-      x.fillStyle = col; const ty = Math.min(ar.bottom - (narrow ? 17 : 4), y1 + 12);
-      const head = (part ? (yT < ar.top ? '↑ ' : '↓ ') : '') + (k === 'main' ? 'Ziel Haupt' : 'Ziel Alt.');
-      if (narrow) { x.font = '600 10px Manrope, sans-serif'; x.fillText(head, px + 3, ty); x.fillText(fmt(z.lo) + '–' + fmt(z.hi), px + 3, ty + 12); x.font = '600 11px Manrope, sans-serif'; }
-      else x.fillText((part ? head + ' ' : nm.replace(/–.*$/, '').replace(/ [\d.,]+$/, ' ')) + (part ? fmt(z.lo) + '–' + fmt(z.hi) : fmt(z.lo) + '–' + fmt(z.hi)), px + 4, ty);
-      boxes.push({ x: px, y: ty - 11, w: ar.right - px, h: narrow ? 25 : 14 }); });
+    if (!zl.length || !futureN) return; const x = c.ctx, sy = c.scales.y, sx = c.scales.x, ar = c.chartArea, px = sx.getPixelForValue(nowI) + 2, colW = ar.right - px - 6; x.save();
+    x.textAlign = 'left'; x.font = '600 ' + (narrow ? 10 : 11) + 'px Manrope, sans-serif'; const LH = narrow ? 12 : 13;
+    const wrap = t => { const out = []; let cur = ''; t.split(' ').forEach(w => { const n = cur ? cur + ' ' + w : w; if (cur && x.measureText(n).width > colW) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; };
+    const place = (lines, cands) => { const h = lines.length * LH + 2; for (const y0 of cands) { if (y0 >= ar.top + 14 && y0 + h <= ar.bottom - 16 && free(px, y0, colW + 4, h)) return y0; }
+      return Math.min(Math.max(cands[0], ar.top + 14), ar.bottom - 16 - h); };
+    let nUp = 0, nDn = 0;
+    zl.forEach(e => { const { k, z } = e, col = k === 'main' ? cMain : cAlt, rng = fz(z.lo) + '–' + fz(z.hi);
+      const head = narrow ? zName(k, true) : 'Ziel, ' + zName(k, false);
+      const yT = sy.getPixelForValue(z.hi), yB = sy.getPixelForValue(z.lo), out = yB < ar.top || yT > ar.bottom;
+      let arr = '', cands;
+      if (out) { const up = yB < ar.top; arr = up ? '↑ ' : '↓ ';
+        cands = up ? [ar.top + 16 + 40 * nUp++, ar.top + 60, ar.top + 100] : [ar.bottom - 60 - 40 * nDn++, ar.bottom - 100, ar.bottom - 140]; }
+      else {
+        const y1 = Math.max(ar.top, yT), y2 = Math.min(ar.bottom, yB);
+        if (yT < ar.top) arr = '↑ '; else if (yB > ar.bottom) arr = '↓ ';
+        x.globalAlpha = e.rank === 0 ? 0.26 : 0.12; x.fillStyle = col; x.fillRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.globalAlpha = 1;
+        x.strokeStyle = col; x.lineWidth = 1; x.setLineDash(z.dashed ? [4, 3] : []); x.strokeRect(px, y1, ar.right - px, Math.max(2, y2 - y1)); x.setLineDash([]);
+        cands = [y1 + 3, y2 + 3, y1 - 3 - 3 * LH, y2 + 3 + LH, y1 - 3 - 4 * LH]; }
+      const lines = wrap(arr + head).concat(wrap(rng + (narrow && !out ? '' : ' (' + pcR(z) + ')')));
+      const y0 = place(lines, cands);
+      x.fillStyle = col; lines.forEach((t, j) => x.fillText(t, px + 3, y0 + (j + 1) * LH - 2));
+      boxes.push({ x: px, y: y0, w: colW + 4, h: lines.length * LH + 2 }); });
     x.restore(); } };
   const xAxis = (labels, lim) => ({ grid: { display: false }, border: { color: line }, ticks: { color: mut, autoSkip: true, maxTicksLimit: narrow ? 4 : 7, maxRotation: 0, callback: v => (lim != null && v > lim) ? '' : dstr(labels[v]) } });
   const yAxis = (min, max) => ({ min, max, grid: { color: line }, border: { display: false }, ticks: { color: mut, includeBounds: false, maxTicksLimit: 7, callback: v => fmt(v) } });
   const base = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
     plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => dstr(it[0].chart.data.labels[it[0].dataIndex]) + (it[0].dataIndex > nowI && it[0].chart.canvas.id === 'cD' ? ' (schematisch)' : ''), label: c => c.raw == null ? null : c.dataset.label + ': ' + fmt(c.raw) } } } };
 
-  const altOn = !!(d.sc && d.sc.active === 'alt'), wM = altOn ? 1.5 : 3, wA = altOn ? 3 : 1.5;
+  const altOn = !!(sc && sc.active === 'alt'), wM = altOn ? 1.5 : 3, wA = altOn ? 3 : 1.5;
   charts.push(new Chart($('cD'), { type: 'line', data: { labels: lab, datasets: [
     { label: 'Schluss', data: close, borderColor: price, borderWidth: 2, pointRadius: 0, tension: 0 },
-    { label: 'Hauptszenario', data: path(a.scenarios && (d.sc && d.sc.kind === 'run' ? a.scenarios.alt : a.scenarios.main)), borderColor: cMain, borderDash: [2, 3], borderWidth: wM, pointRadius: 3, pointBackgroundColor: cMain, spanGaps: true, tension: 0 },
-    { label: 'Alternative', data: path(a.scenarios && (d.sc && d.sc.kind === 'run' ? a.scenarios.main : a.scenarios.alt)), borderColor: cAlt, borderDash: [10, 5], borderWidth: wA, pointRadius: 3, pointBackgroundColor: cAlt, spanGaps: true, tension: 0 }
-  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(ymin - pad, ymax + pad) } }), plugins: [{ id: 'reset', beforeDraw() { boxes.length = 0; } }, futPlugin, tzPlugin, lvlPlugin, pivPlugin(pivs, lab, narrow)] }));
-  document.querySelectorAll('#cwD .lgS').forEach(e => { e.hidden = !a.scenarios; });
+    { label: 'Weg ' + zName('main', true), data: path(zM), borderColor: cMain, borderDash: [2, 4], borderWidth: wM, pointRadius: 0, spanGaps: true, tension: 0 },
+    { label: 'Weg ' + zName('alt', true), data: path(zA), borderColor: cAlt, borderDash: [10, 5], borderWidth: wA, pointRadius: 0, spanGaps: true, tension: 0 }
+  ] }, options: Object.assign({}, base, { layout: { padding: { top: 20, right: 4 } }, scales: { x: xAxis(lab, nowI), y: yAxis(yLo, yHi) } }), plugins: [{ id: 'reset', beforeDraw() { boxes.length = 0; } }, futPlugin, lvlPlugin, tzPlugin, pivPlugin(pivs, lab, narrow)] }));
+  /* Legende nur mit dem, was gezeichnet ist; Satz über und Hinweis unter dem Chart */
+  $('lgD').innerHTML = '<span><i style="border-color:var(--price)"></i>Tagesschluss</span>' + (sketch ? [zM, zA].filter(Boolean).map(e => '<span><i style="border-top-style:' + (e.k === 'main' ? 'dotted;border-color:var(--main)' : 'dashed;border-color:var(--alt)') + '"></i>' + esc('Weg, ' + zName(e.k, false) + (e.k === 'main' ? ' (Haupt)' : ' (Alt.)')) + '</span>').join('') : '');
+  $('cLine').textContent = chartLine(sc, k => tz && tz[k], fz);
+  $('cNote').textContent = zl.length ? 'Zielzonen = übliche Bereiche aus Fibonacci-Verhältnissen der Zählung – keine Prognose, kein Zeitpunkt.' + (zl.some(e => e.far) ? ' Zonen mehr als ±50 % vom Kurs stehen nur als Pfeil am Rand.' : '') : '';
 
   const wk = []; for (const x of C) { const k = Math.floor((x.t / DAY + 3) / 7); if (!wk.length || wk[wk.length - 1].k !== k) wk.push({ k, t: x.t, c: x.c }); else wk[wk.length - 1].c = x.c; }
   const ws = zoomW === 'all' ? C[0].t : zoomW === 'auto' ? (m ? m.w.s.t - 60 * DAY : C[0].t) : lastT - (+zoomW) * DAY;
@@ -818,7 +867,7 @@ function draw(d, a) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const APP_V = 18;
+const APP_V = 19;
 const verOk = window.EW && EW.version === APP_V && window.DATA && DATA.version === APP_V;
 if (!verOk) {
   let tried = false; try { tried = sessionStorage.getItem('ew-reload') === String(APP_V); sessionStorage.setItem('ew-reload', String(APP_V)); } catch {}
