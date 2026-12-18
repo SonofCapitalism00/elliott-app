@@ -351,8 +351,10 @@
       const kind = s ? s.kind : 'next', now = !s ? n.next : s.active === 'alt' ? s.alt.dir : s.main.dir;
       if (kind === 'run') text = s.main.text.slice(2);
       else if (kind === 'alt') text = 'Alternative aktiv: ' + s.alt.text.slice(2);
-      rows.push({ pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, kind, now,
-        mid: kind === 'next' ? n.mid : n.next, text });
+      const row = { pct, ok: true, valid: a.mainValid, dir: m.dir, phase: m.phase, last: key, lastP: pt.p, prov, confirm, next: n.next, kind, now,
+        mid: kind === 'next' ? n.mid : n.next, text };
+      Object.defineProperty(row, 'use', { value: { a, s }, enumerable: false }); /* nicht aufzählbar: bleibt aus JSON/Vergleichen heraus */
+      rows.push(row);
       const seen = new Set();
       a.signals.map(s => s.p).concat(a.invalid.main != null ? [a.invalid.main] : []).forEach(p => {
         const k = (+p).toPrecision(10); if (seen.has(k)) return; seen.add(k); cnt[k] = (cnt[k] || 0) + 1; });
@@ -484,23 +486,20 @@
     return res;
   }
 
-  /* Führendes Szenario: Sieht die Mehrheit der Wellengrößen (o aus overview, Spalte „jetzt“) die Richtung
-     des anderen Szenarios, rückt dieses nach vorn (active wechselt, lead = true). Bei Gleichstand bleibt die Zählung.
-     count = was die Zählung der gewählten Wellengröße allein ergibt; agree = Zustimmung zum vorn stehenden Szenario. */
-  function applyLead(sc, o, pct) {
-    if (!sc || !o) return sc;
-    const n = o.near.up + o.near.down;
-    sc.count = sc.active; sc.lead = false;
-    if (!n) return sc;
-    const cnt = d => (d === 1 ? o.near.up : o.near.down), oth = sc.active === 'alt' ? 'main' : 'alt';
-    const k = cnt(sc[sc.active].dir), k2 = cnt(sc[oth].dir);
-    sc.agree = { k, n, total: o.total };
-    if (!(k2 > k)) return sc;
-    const C = sc[sc.active], L = sc[oth], ri = x => (x === 1 ? '▲ aufwärts' : '▼ abwärts');
-    sc.active = oth; sc.lead = true; sc.agree = { k: k2, n, total: o.total };
-    sc.line = { text: 'führt, weil ' + k2 + ' von ' + o.total + ' Wellengrößen jetzt ' + ri(L.dir) + ' sehen · laut Zählung bei ' + pct + ' % allein gälte '
-      + (sc.count === 'alt' ? 'die Alternative' : 'das Hauptszenario') + ' (' + C.text.slice(2) + ')', p: null };
-    return sc;
+  /* Mehrheit der 8 Zählungen: Richtung = was die meisten Wellengrößen jetzt sehen (overview, Spalte „jetzt“).
+     Angezeigt wird die Zählung EINER Wellengröße, die diese Richtung sieht – gültige Zählungen zuerst, dann die nächste an 15 %
+     (bei gleichem Abstand die größere). Bei Gleichstand: gültige Zählung nächst an 15 %. Ihr aktives Szenario zeigt damit
+     immer die Mehrheitsrichtung; Haupt-/Alternativszenario stammen aus dieser Zählung. */
+  const PREF = 15;
+  function majority(candles, o) {
+    o = o || overview(candles);
+    const ok = o.rows.filter(r => r.ok && r.use && r.use.s), up = o.near.up, down = o.near.down, n = up + down;
+    if (!ok.length) { const a = analyze(candles, PREF); return { o, pct: PREF, a, sc: null, dir: 0, k: 0, n, total: o.total, tie: false }; }
+    const dir = up > down ? 1 : down > up ? -1 : 0;
+    const pick = (dir ? ok.filter(r => r.now === dir) : ok).slice()
+      .sort((x, y) => (y.valid ? 1 : 0) - (x.valid ? 1 : 0) || Math.abs(x.pct - PREF) - Math.abs(y.pct - PREF) || y.pct - x.pct)[0];
+    const k = pick.now === 1 ? up : down;
+    return { o, pct: pick.pct, a: pick.use.a, sc: pick.use.s, dir, k, n, total: o.total, tie: !dir };
   }
 
   /* Übergeordnete Richtung (Woche) aus dem Großen Bild: Wie weit ist die Korrektur des großen Impulses?
@@ -577,25 +576,23 @@
   }
 
   /* Verlauf nachrechnen: je vergangenem Tag nur mit den bis dahin bekannten Tageskerzen. Neueste zuerst. */
-  function backfill(candles, pct, days, lead) {
+  function backfill(candles, days) {
     const n = candles ? candles.length : 0, out = [];
     if (!n) return out;
     const lastP = candles[n - 1].c, DAY = 864e5;
     for (let k = 0; k < Math.min(days || 60, n); k++) {
       const c = candles.slice(0, n - k), x = c[c.length - 1];
-      const a = analyze(c, pct), s = scenarioState(a, c, pct, k ? x.t + DAY : undefined);
-      if (lead && s) applyLead(s, overview(c), pct);
+      const mj = majority(c), s = mj.sc;
       const w = weekState(c, bigPicture(c));
       const st = !s ? 'none' : s.active === 'alt' ? 'alt' : s.main.dir === 1 ? 'long' : 'short';
-      const pre = s && s.lead ? (s.active === 'alt' ? 'Alternative führt' : 'Hauptszenario führt') + ' (' + s.agree.k + ' von ' + s.agree.total + ' Wellengrößen): ' : '';
-      out.push({ t: x.t, p: x.c, today: k === 0, state: st, lead: !!(s && s.lead), dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
+      out.push({ t: x.t, p: x.c, today: k === 0, state: st, pct: mj.pct, agree: mj.k, tie: mj.tie, dayDir: s ? (s.active === 'alt' ? s.alt.dir : s.main.dir) : null,
         week: w ? w.dir : null, weekState: w ? w.state : 'none', weekText: w ? w.sub : '',
-        text: !s ? 'keine Zählung' : pre + (s.active === 'alt' ? (pre ? '' : 'Alternative aktiv: ') + s.alt.text.slice(2) : s.main.text.slice(2)),
+        text: !s ? 'keine Zählung' : (s.active === 'alt' ? 'Alternative aktiv: ' + s.alt.text.slice(2) : s.main.text.slice(2)) + ' (Zählung ' + mj.pct + ' %)',
         since: (lastP - x.c) / x.c, change: false, weekChange: false });
     }
     for (let i = 0; i < out.length - 1; i++) { out[i].change = out[i].state !== out[i + 1].state || out[i].dayDir !== out[i + 1].dayDir; out[i].weekChange = out[i].weekState !== out[i + 1].weekState; }
     return out;
   }
 
-  g.EW = { version: 16, applyLead, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
+  g.EW = { version: 17, majority, targetZones, backfill, tfDirs, weekState, bigPicture, scenarioState, zigzag, findCounts, analyze, overview, sigState, histAdd, _nextOf: nextOf, fmt, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
